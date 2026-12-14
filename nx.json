@@ -46,11 +46,6 @@
         "createRelease": false
       },
       "projectChangelogs": false
-    },
-    "git": {
-      "commit": false,
-      "tag": false,
-      "push": false
     }
   }
 }
