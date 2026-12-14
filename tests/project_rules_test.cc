@@ -174,12 +174,16 @@ TEST(ProjectRulesTest, NormalizeCwdStripsATrailingSeparator) {
 }
 
 TEST(ProjectRulesTest, NormalizeCwdOfTheRootIsEmpty) {
-    for (const std::string_view cwd : {".", "./", "a/..", "a/../", ""}) {
+    for (const std::string_view cwd : {".", "./", "a/..", "a/../"}) {
         const std::optional<std::filesystem::path> normalized = normalizeCwd(cwd);
 
         ASSERT_TRUE(normalized.has_value()) << cwd;
         EXPECT_TRUE(normalized->empty()) << cwd;
     }
+}
+
+TEST(ProjectRulesTest, NormalizeCwdOfAnEmptyPathIsTheRoot) {
+    EXPECT_EQ(normalizeCwd(""), std::filesystem::path());
 }
 
 TEST(ProjectRulesTest, NormalizeCwdRejectsAnAbsolutePath) {

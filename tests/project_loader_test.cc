@@ -169,6 +169,14 @@ TEST(ProjectLoaderTest, NormalizesCwd) {
     }
 }
 
+TEST(ProjectLoaderTest, AcceptsAnEmptyCwdAsTheProjectRoot) {
+    const TempDir temp;
+
+    const Project project = loadTarget(temp, "[targets.build]\ncommand = \"make\"\ncwd = \"\"\n");
+
+    EXPECT_EQ(project.targets.at("build").cwd, std::filesystem::path());
+}
+
 TEST(ProjectLoaderTest, AcceptsSemVerVersions) {
     for (const std::string version : {"0.0.0", "1.2.3", "1.0.0-rc.1", "1.0.0+build.5"}) {
         SCOPED_TRACE(version);
