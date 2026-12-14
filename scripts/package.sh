@@ -33,7 +33,7 @@ cmake --build build/release --config Release
 
 rm -rf "dist/$name"
 cmake --install build/release --config Release --prefix "dist/$name"
-cp README.md "dist/$name/"
+cp README.md LICENSE "dist/$name/"
 
 cd dist
 if [[ $target == windows-* ]]; then

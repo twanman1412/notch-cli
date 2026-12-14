@@ -22,3 +22,7 @@ Run `make` to list every target.
 Download the archive for your platform from
 [GitHub releases](https://github.com/twanman1412/notch-cli/releases), check it
 against its `.sha256` file, and put `bin/notch` on your `PATH`.
+
+## License
+
+[MIT](LICENSE)
