@@ -2,7 +2,7 @@
 
 - **Spec:** [0001](../specs/0001-project-file.md)
 - **Branch:** `feat/project-file`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
