@@ -1,0 +1,18 @@
+# Build output
+/build/
+/dist/
+
+# Dependencies and caches
+/node_modules/
+/.nx/
+
+# Local environment
+.env
+.cache/
+compile_commands.json
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
