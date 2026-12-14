@@ -123,7 +123,7 @@ runs only them. Every task also passes `make lint`.
     `"build"` → `build` (no folder needs to exist); `"/abs"`, `".."`,
     `"a/../../b"` → nullopt. Strip a trailing separator (`"src/"` → `src`).
 - **Verify:** `make build && ctest --test-dir build/debug -R '^ProjectRulesTest\.'`
-- [ ] Done
+- [x] Done
 
 ### B. Dependency cycles
 
@@ -141,7 +141,7 @@ runs only them. Every task also passes `make lint`.
   component with two cycles through its first Target (`a→b→a`, `a→c→a`) →
   one entry; edges to names absent as keys are tolerated.
 - **Verify:** `make build && ctest --test-dir build/debug -R '^DependencyGraphTest\.'`
-- [ ] Done
+- [x] Done
 
 ### C. Discovery
 
@@ -163,7 +163,7 @@ runs only them. Every task also passes `make lint`.
   subfolder when no file exists, guarded with `GTEST_SKIP` if
   `temp_directory_path()` or one of its parents holds a `notch.toml`.
 - **Verify:** `make build && ctest --test-dir build/debug -R '^DiscoveryTest\.'`
-- [ ] Done
+- [x] Done
 
 ### D. Loader
 
@@ -229,7 +229,7 @@ runs only them. Every task also passes `make lint`.
   which none has a description (names only, no padding, no trailing space);
   mixed, where padding is to the longest name over **all** Targets.
 - **Verify:** `make build && ctest --test-dir build/debug -R '^ProjectPrinterTest\.'`
-- [ ] Done
+- [x] Done
 
 ### F. Command line
 
@@ -259,7 +259,7 @@ runs only them. Every task also passes `make lint`.
     no-file-found message (the discovery stub returns `nullopt`). Loading
     end to end belongs to integration.
 - **Verify:** `make build && ctest --test-dir build/debug -R '^CliTest\.'`
-- [ ] Done
+- [x] Done
 
 ## Integration
 
@@ -290,3 +290,12 @@ runs only them. Every task also passes `make lint`.
 - **Core:** the Verify grep `grep -r toml src/notch/*.h` always matches the
   spec's `"notch.toml"` constant; the check that holds is
   `grep -rE 'toml\+\+|toml::|<toml' src/notch/*.h` finding nothing.
+- **F:** `notch project extra` prints
+  `notch: project takes no arguments, got 'extra'`, then usage, exit 2; the
+  spec names the exit code but no message.
+- **F:** global options with no subcommand after them (`notch -f a.toml`)
+  behave like a bare `notch`: usage on stdout, exit 0. The spec doesn't say.
+- **Process:** agent worktrees live under `.claude/worktrees/`, which Nx
+  scanned as duplicate `notch` projects; `.gitignore` now ignores
+  `/.claude/worktrees/`. Task commits were cherry-picked onto the feature
+  branch (one commit each) instead of merged.
