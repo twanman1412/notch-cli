@@ -6,7 +6,7 @@ A Target that must run before another Target. A Target lists its Dependencies by
 name in `depends_on`.
 
 - **Avoid:** prerequisite, requirement
-- **In code:** `Target::depends_on` in `src/notch/project.h` (planned, [spec 0001](docs/specs/0001-project-file.md))
+- **In code:** `Target::depends_on` in `src/notch/project.h`
 - **See also:** [Target](#target)
 
 ## Discovery
@@ -17,7 +17,7 @@ folder that holds a `notch.toml`, or at a git repository's root (a folder that
 holds `.git`), or at the filesystem root.
 
 - **Avoid:** lookup, resolution
-- **In code:** `findProjectFile` in `src/notch/project.h` (planned, [spec 0001](docs/specs/0001-project-file.md))
+- **In code:** `findProjectFile` in `src/notch/project.h`
 - **See also:** [Project file](#project-file), [Project root](#project-root)
 
 ## Project
@@ -26,7 +26,7 @@ A codebase that notch manages. It has a name, a Version, and a set of Targets,
 all declared in its Project file.
 
 - **Avoid:** workspace, repo (a git repository can hold a Project but is not one)
-- **In code:** `Project` in `src/notch/project.h` (planned, [spec 0001](docs/specs/0001-project-file.md))
+- **In code:** `Project` in `src/notch/project.h`
 - **See also:** [Project file](#project-file), [Target](#target)
 
 ## Project file
@@ -35,7 +35,7 @@ The `notch.toml` file that declares a Project: its `[project]` table and its
 `[targets.<name>]` tables.
 
 - **Avoid:** config, manifest, metadata file
-- **In code:** `kProjectFileName`, `loadProject` in `src/notch/project.h` (planned, [spec 0001](docs/specs/0001-project-file.md))
+- **In code:** `kProjectFileName`, `loadProject` in `src/notch/project.h`
 - **See also:** [Discovery](#discovery), [Project](#project)
 
 ## Project root
@@ -44,7 +44,7 @@ The folder that holds the Project file. A Target's `cwd` is relative to the
 Project root.
 
 - **Avoid:** base dir, workspace root
-- **In code:** `Project::root` in `src/notch/project.h` (planned, [spec 0001](docs/specs/0001-project-file.md))
+- **In code:** `Project::root` in `src/notch/project.h`
 - **See also:** [Project file](#project-file)
 
 ## Step
@@ -54,7 +54,7 @@ Step, as a string, or several Steps, as an array, which run in order.
 
 - **Avoid:** command (it is the TOML key, but in prose it gets confused with
   Subcommand), action, script
-- **In code:** `Target::steps` in `src/notch/project.h` (planned, [spec 0001](docs/specs/0001-project-file.md))
+- **In code:** `Target::steps` in `src/notch/project.h`
 - **See also:** [Target](#target)
 
 ## Subcommand
@@ -72,7 +72,7 @@ It runs one or more Steps, and it can have a description, a working folder,
 environment variables and Dependencies.
 
 - **Avoid:** task, script, job
-- **In code:** `Target` in `src/notch/project.h` (planned, [spec 0001](docs/specs/0001-project-file.md))
+- **In code:** `Target` in `src/notch/project.h`
 - **See also:** [Dependency](#dependency), [Step](#step)
 
 ## Version
@@ -82,5 +82,5 @@ The Project's current release number, a SemVer 2.0.0 string such as `1.2.0` or
 and notch's release feature rewrites it.
 
 - **Avoid:** release (a Release is a published Version, defined in a later spec), tag
-- **In code:** `Project::version` in `src/notch/project.h` (planned, [spec 0001](docs/specs/0001-project-file.md))
+- **In code:** `Project::version` in `src/notch/project.h`
 - **See also:** [Project file](#project-file)

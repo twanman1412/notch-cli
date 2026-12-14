@@ -275,42 +275,42 @@ Usage: notch [--help] [--version] [-f|--file <path>] <subcommand>
 
 Discovery and `--file`:
 
-- [ ] Started in a folder that holds a valid `notch.toml`, `notch project` exits 0 and prints `root: <that folder>`.
-- [ ] Started two folders below a folder holding `notch.toml`, with no `.git` in between, `notch project` finds that file.
-- [ ] When both a folder and its parent hold a `notch.toml`, starting in the child folder loads the child's file.
-- [ ] A `notch.toml` in the same folder as `.git` is found when starting in a subfolder.
-- [ ] A `notch.toml` above a folder holding `.git` (a directory, or a file) is not found from inside that repository: the result is `notch: no notch.toml found in <start> or its parents`, exit 3.
-- [ ] Outside any git repository, with no `notch.toml` up to the filesystem root, the result is the same error and exit 3.
-- [ ] `notch --file other/notch.toml project` and `notch -f other/notch.toml project` load that file even when the current folder holds a different `notch.toml`, and print its absolute path as `file:` and its folder as `root:`.
-- [ ] `notch --file missing.toml project` prints `notch: cannot read missing.toml: …` and exits 3.
-- [ ] `notch --file` with no path, and `notch -f a.toml -f b.toml project`, exit 2.
-- [ ] `notch --version` and `notch --help` exit 0 even when the current folder holds an invalid `notch.toml`.
+- [x] Started in a folder that holds a valid `notch.toml`, `notch project` exits 0 and prints `root: <that folder>`.
+- [x] Started two folders below a folder holding `notch.toml`, with no `.git` in between, `notch project` finds that file.
+- [x] When both a folder and its parent hold a `notch.toml`, starting in the child folder loads the child's file.
+- [x] A `notch.toml` in the same folder as `.git` is found when starting in a subfolder.
+- [x] A `notch.toml` above a folder holding `.git` (a directory, or a file) is not found from inside that repository: the result is `notch: no notch.toml found in <start> or its parents`, exit 3.
+- [x] Outside any git repository, with no `notch.toml` up to the filesystem root, the result is the same error and exit 3.
+- [x] `notch --file other/notch.toml project` and `notch -f other/notch.toml project` load that file even when the current folder holds a different `notch.toml`, and print its absolute path as `file:` and its folder as `root:`.
+- [x] `notch --file missing.toml project` prints `notch: cannot read missing.toml: …` and exits 3.
+- [x] `notch --file` with no path, and `notch -f a.toml -f b.toml project`, exit 2.
+- [x] `notch --version` and `notch --help` exit 0 even when the current folder holds an invalid `notch.toml`.
 
 Valid files:
 
-- [ ] The example file in **Behaviour** loads. `notch project` prints exactly the output shown there, with its own root and file paths, and exits 0.
-- [ ] A file holding only `[project]` with `name` and `version` loads, with zero Targets. `notch project` prints `targets: none` and leaves out the description line.
-- [ ] `command = "make"` loads as a Target with one Step, `make`. `command = ["a", "b"]` loads as two Steps, `a` then `b`.
-- [ ] `cwd = "tests/../src"` loads as `src`. `cwd = "."` loads as the Project root (empty `cwd`).
-- [ ] Versions `0.0.0`, `1.2.3`, `1.0.0-rc.1` and `1.0.0+build.5` are accepted.
-- [ ] The Target names `a`, `0`, `test:unit` and `build_debug-2` are accepted.
-- [ ] `notch project` lists Targets in name order whatever order the file declares them in. A Target without a description is printed as its name alone, with no trailing spaces.
+- [x] The example file in **Behaviour** loads. `notch project` prints exactly the output shown there, with its own root and file paths, and exits 0.
+- [x] A file holding only `[project]` with `name` and `version` loads, with zero Targets. `notch project` prints `targets: none` and leaves out the description line.
+- [x] `command = "make"` loads as a Target with one Step, `make`. `command = ["a", "b"]` loads as two Steps, `a` then `b`.
+- [x] `cwd = "tests/../src"` loads as `src`. `cwd = "."` loads as the Project root (empty `cwd`).
+- [x] Versions `0.0.0`, `1.2.3`, `1.0.0-rc.1` and `1.0.0+build.5` are accepted.
+- [x] The Target names `a`, `0`, `test:unit` and `build_debug-2` are accepted.
+- [x] `notch project` lists Targets in name order whatever order the file declares them in. A Target without a description is printed as its name alone, with no trailing spaces.
 
 Invalid files: each one exits 3, prints nothing on stdout, and prints the listed message on stderr with the position of the offending key or value:
 
-- [ ] A TOML syntax error, such as `name = ` with no value, prints one diagnostic, with the line and column of the error.
-- [ ] A file with no `[project]` table prints `<file>: missing required table [project]`.
-- [ ] `[project]` without `name`, or without `version`, prints `[project] is missing required key '<key>'`.
-- [ ] A Target without `command` prints `[targets.<name>] is missing required key 'command'`.
-- [ ] An unknown key at the top level, in `[project]` or in a Target, prints `unknown key '<key>' in <table>`.
-- [ ] `version = 1` prints `version must be a string`. `depends_on = "build"` prints `depends_on must be an array of strings`. `env = { A = 1 }` prints a wrong-type message for `A`.
-- [ ] Project names `Notch`, `-notch`, `my notch` and `""` are each rejected with the invalid project name message.
-- [ ] Target names `Build`, `:test`, `-x` and `a.b` are each rejected with the invalid target name message.
-- [ ] Versions `v1.0.0`, `1.0`, `01.0.0` and `1.0.0-` are each rejected with the invalid version message.
-- [ ] `command = ""`, `command = "   "`, `command = []` and `command = ["ok", ""]` are each rejected.
-- [ ] `cwd = "/abs"`, `cwd = ".."` and `cwd = "a/../../b"` are each rejected. `cwd = "build"` is accepted although no `build` folder exists.
-- [ ] `env = { "1X" = "a" }` and `env = { "A-B" = "a" }` are rejected; `env = { _A1 = "a" }` is accepted.
-- [ ] `depends_on = ["nope"]`, a Target depending on itself, and `depends_on = ["a", "a"]` are each rejected with their own messages.
-- [ ] With `a -> b -> a`, exactly one diagnostic, `dependency cycle: a -> b -> a`, appears, at `a`'s `depends_on`. A three-Target cycle is reported once.
-- [ ] A file with three independent problems on lines 2, 5 and 9 prints three diagnostics in line order, and only those.
-- [ ] `notch project extra` exits 2.
+- [x] A TOML syntax error, such as `name = ` with no value, prints one diagnostic, with the line and column of the error.
+- [x] A file with no `[project]` table prints `<file>: missing required table [project]`.
+- [x] `[project]` without `name`, or without `version`, prints `[project] is missing required key '<key>'`.
+- [x] A Target without `command` prints `[targets.<name>] is missing required key 'command'`.
+- [x] An unknown key at the top level, in `[project]` or in a Target, prints `unknown key '<key>' in <table>`.
+- [x] `version = 1` prints `version must be a string`. `depends_on = "build"` prints `depends_on must be an array of strings`. `env = { A = 1 }` prints a wrong-type message for `A`.
+- [x] Project names `Notch`, `-notch`, `my notch` and `""` are each rejected with the invalid project name message.
+- [x] Target names `Build`, `:test`, `-x` and `a.b` are each rejected with the invalid target name message.
+- [x] Versions `v1.0.0`, `1.0`, `01.0.0` and `1.0.0-` are each rejected with the invalid version message.
+- [x] `command = ""`, `command = "   "`, `command = []` and `command = ["ok", ""]` are each rejected.
+- [x] `cwd = "/abs"`, `cwd = ".."` and `cwd = "a/../../b"` are each rejected. `cwd = "build"` is accepted although no `build` folder exists.
+- [x] `env = { "1X" = "a" }` and `env = { "A-B" = "a" }` are rejected; `env = { _A1 = "a" }` is accepted.
+- [x] `depends_on = ["nope"]`, a Target depending on itself, and `depends_on = ["a", "a"]` are each rejected with their own messages.
+- [x] With `a -> b -> a`, exactly one diagnostic, `dependency cycle: a -> b -> a`, appears, at `a`'s `depends_on`. A three-Target cycle is reported once.
+- [x] A file with three independent problems on lines 2, 5 and 9 prints three diagnostics in line order, and only those.
+- [x] `notch project extra` exits 2.
