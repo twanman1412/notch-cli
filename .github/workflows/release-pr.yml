@@ -1,0 +1,79 @@
+name: Release pull request
+
+# Rebuilds release/next from develop with the next version and its changelog,
+# and opens or updates the pull request into master.
+
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: true
+
+env:
+  NX_NO_CLOUD: true
+
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Version and changelog
+        id: release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B release/next
+
+          first_release=""
+          if ! git describe --tags --abbrev=0 --match 'v*' >/dev/null 2>&1; then
+            first_release="--first-release"
+          fi
+
+          before=$(node -p "require('./package.json').version")
+          npx nx release version $first_release --git-commit=false --git-tag=false --stage-changes=false
+          version=$(node -p "require('./package.json').version")
+
+          if [ "$version" = "$before" ]; then
+            echo "No releasable commits since the last release."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          npx nx release changelog "$version" $first_release --git-commit=false --git-tag=false --git-push=false
+          awk '/^## /{n++} n==1' CHANGELOG.md > "$RUNNER_TEMP/changelog.md"
+
+          git add -A
+          git commit -m "chore(release): v$version"
+          git push --force origin release/next
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the pull request
+        if: steps.release.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          title="chore(release): v$VERSION"
+          pr=$(gh pr list --head release/next --base master --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/changelog.md"
+          else
+            gh pr create --head release/next --base master --title "$title" --body-file "$RUNNER_TEMP/changelog.md"
+          fi
