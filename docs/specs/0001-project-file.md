@@ -1,6 +1,6 @@
 # 0001. Project file
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-14
 
 ## Problem
@@ -153,7 +153,7 @@ position of its table's header.
 | bad env key                     | `invalid environment variable name '<key>'`                    |
 | unknown Dependency              | `depends_on names unknown target '<name>'`                     |
 | self or duplicate Dependency    | `target '<name>' cannot depend on itself` / `depends_on lists '<name>' more than once` |
-| Dependency cycle                | `dependency cycle: a -> b -> a`, reported once per cycle at the `depends_on` of the cycle's alphabetically first Target, and starting with it |
+| Dependency cycle                | `dependency cycle: a -> b -> a`, reported once per cycle at the `depends_on` value of the cycle's alphabetically first Target, and starting with it (see Decisions) |
 | no Project file found           | `notch: no notch.toml found in <start> or its parents` (exit 3) |
 | `--file` path missing or unreadable | `notch: cannot read <path>: <reason>` (exit 3)             |
 
@@ -184,7 +184,8 @@ struct Project {
 };
 
 // One problem in a Project file. line and column count from 1; both are 0
-// when the problem has no position in the file.
+// when the problem has no position in the file. file is empty when the
+// problem isn't about the file's contents (it cannot be read).
 struct Diagnostic {
     std::filesystem::path file;
     int line;
@@ -200,6 +201,11 @@ public:
     // Every problem found, sorted by line, then column. Never empty.
     const std::vector<Diagnostic> &diagnostics() const;
 };
+
+// Formats a diagnostic as one line, without a newline:
+// "<file>:<line>:<column>: <message>" when it has a position,
+// "<file>: <message>" when line is 0, and "notch: <message>" when file is empty.
+std::string formatDiagnostic(const Diagnostic &diagnostic);
 
 // Discovery: searches start, then each parent folder, for kProjectFileName,
 // stopping after a folder that holds .git or after the filesystem root.
@@ -268,6 +274,28 @@ Usage: notch [--help] [--version] [-f|--file <path>] <subcommand>
   script can tell it apart from a usage error.
 - **Parse with toml++**, hidden behind `loadProject`
   ([ADR 0001](../adr/0001-parse-toml-with-tomlplusplus.md)).
+- **One cycle per first Target.** Listing every cycle can grow exponentially,
+  so for each Target, alphabetically, notch reports at most one cycle that
+  starts and ends at it and passes only through Targets after it, following
+  `depends_on` in file order. Overlapping cycles are each reported in one
+  pass (`a -> b -> a` and `b -> c -> b`); two cycles through the same first
+  Target are reported once.
+- **Where diagnostics point.** A bad project name or Version is reported at
+  its value; a bad Target or env name at its key; a missing key at the `[` of
+  its table's header; a Dependency cycle at the `depends_on` value; a repeated
+  `depends_on` entry at its second occurrence. Names in messages are written
+  raw, without quotes.
+- **Mixed-type arrays.** A `command` or `depends_on` array holding anything
+  but strings gives one wrong-type diagnostic at the array. `command = []` is
+  an empty command; `depends_on = []` is valid. An env key can get both a
+  bad-name and a wrong-type diagnostic. Every key of `targets` counts as
+  declared, even when its value isn't a table.
+- **An empty `cwd` is the Project root**, like `"."`.
+- **Command-line edges.** `notch project extra` prints
+  `notch: project takes no arguments, got 'extra'`, then usage, and exits 2.
+  Global options with no subcommand (`notch -f a.toml`) act like a bare
+  `notch`: usage on stdout, exit 0. A folder given to `--file` cannot be read
+  (`Is a directory`).
 - **Assumption:** the folder notch starts in is taken as the OS reports it
   (`std::filesystem::current_path()`). Symlinks are not resolved beyond that.
 
