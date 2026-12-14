@@ -1,0 +1,13 @@
+#ifndef NOTCH_VERSION_H_
+#define NOTCH_VERSION_H_
+
+#include <string_view>
+
+namespace notch {
+
+// The notch version, read from package.json when CMake configures the build.
+inline constexpr std::string_view kVersion = "@PROJECT_VERSION@";
+
+}  // namespace notch
+
+#endif  // NOTCH_VERSION_H_
