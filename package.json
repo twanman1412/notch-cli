@@ -1,0 +1,10 @@
+{
+  "name": "notch",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Project-agnostic project manager: run targets and version automatically from Conventional Commits",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "nx": "^24.1.1"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "name": "notch",
+  "projectType": "application",
+  "sourceRoot": "src",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DNOTCH_WARNINGS_AS_ERRORS=ON",
+          "cmake --build build/debug --config Debug"
+        ],
+        "parallel": false
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "ctest --test-dir build/debug --build-config Debug --output-on-failure"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "clang-format --dry-run --Werror $(find src tests -name '*.cc' -o -name '*.h')"
+      }
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "clang-format -i $(find src tests -name '*.cc' -o -name '*.h')"
+      }
+    },
+    "package": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bash scripts/package.sh"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Rejects a commit whose subject does not follow Conventional Commits:
+# nx release reads the subjects to pick the next version and write the changelog.
+
+subject=$(head -n 1 "$1")
+
+case "$subject" in
+    Merge\ * | Revert\ * | fixup!\ * | squash!\ * | amend!\ *) exit 0 ;;
+esac
+
+pattern='^(feat|fix|refactor|perf|test|docs|build|ci|chore|style|revert)(\([a-z0-9._/-]+\))?!?: [^ ].*'
+if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+    echo "commit-msg: '$subject' is not a Conventional Commit." >&2
+    echo "commit-msg: use 'type(scope): summary', e.g. 'feat(cli): add run command'." >&2
+    exit 1
+fi
