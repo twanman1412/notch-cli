@@ -279,7 +279,7 @@ runs only them. Every task also passes `make lint`.
     prints the spec's example output; `echo $?` gives 0.
   - `build/debug/notch --file missing.toml project; echo $?` prints
     `notch: cannot read missing.toml: …` and 3.
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
