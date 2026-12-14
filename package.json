@@ -5,6 +5,7 @@
   "description": "Project-agnostic project manager: run targets and version automatically from Conventional Commits",
   "license": "UNLICENSED",
   "devDependencies": {
+    "@nx/js": "^24.1.1",
     "nx": "^24.1.1"
   }
 }
