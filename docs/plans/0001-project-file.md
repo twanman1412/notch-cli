@@ -2,7 +2,7 @@
 
 - **Spec:** [0001](../specs/0001-project-file.md)
 - **Branch:** `feat/project-file`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 
@@ -94,7 +94,7 @@ links from the start.
   - `tests/CMakeLists.txt`: add every test file above to `notch_tests`.
 - **Verify:** `make build && make test && make lint` pass; the existing
   `CliTest` tests still pass; `grep -r toml src/notch/*.h` finds nothing.
-- [ ] Done
+- [x] Done
 
 ## Tasks
 
@@ -283,4 +283,10 @@ runs only them. Every task also passes `make lint`.
 
 ## Deviations
 
-<Filled in during implementation.>
+- **Core:** `formatDiagnostic` and `ProjectError` tests live in a new
+  `tests/project_test.cc` (`ProjectTest`), not in any task-owned file.
+- **Core:** `TempDir` and `ScopedCurrentPath` are in `namespace notch`, not
+  `notch::testing`, which would shadow GoogleTest's `::testing`.
+- **Core:** the Verify grep `grep -r toml src/notch/*.h` always matches the
+  spec's `"notch.toml"` constant; the check that holds is
+  `grep -rE 'toml\+\+|toml::|<toml' src/notch/*.h` finding nothing.
