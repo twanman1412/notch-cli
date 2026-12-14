@@ -215,7 +215,7 @@ runs only them. Every task also passes `make lint`.
     message **and** line:column. Include the spec's broken example
     (three diagnostics, sorted) and a file with problems on lines 2, 5 and 9.
 - **Verify:** `make build && ctest --test-dir build/debug -R '^ProjectLoaderTest\.'`
-- [ ] Done
+- [x] Done
 
 ### E. Project printer
 
@@ -299,3 +299,16 @@ runs only them. Every task also passes `make lint`.
   scanned as duplicate `notch` projects; `.gitignore` now ignores
   `/.claude/worktrees/`. Task commits were cherry-picked onto the feature
   branch (one commit each) instead of merged.
+- **D:** where the spec is silent, the loader decides:
+  - a mixed-type `command` or `depends_on` array gives one wrong-type
+    diagnostic at the array; `command = []` gives `command must not be empty`;
+    `depends_on = []` is valid.
+  - an invalid project name or version is reported at the value; an invalid
+    Target or env name at the key (the opening quote of a quoted key); a
+    missing key at the `[` of its table's header; `targets.x = 1` at the value.
+  - Target names in messages are written raw, without quotes.
+  - an env key can get both a bad-name diagnostic and `<key> must be a string`.
+  - every key of `targets` counts as declared, even one whose value is not a
+    table.
+  - a repeated `depends_on` entry is reported at its second occurrence.
+  - a folder passed as the file reads as `Is a directory`.
