@@ -14,7 +14,7 @@ TEST(DiscoveryTest, FindsTheFileInTheStartFolder) {
     const TempDir temp;
     const auto file = temp.write("notch.toml", "");
 
-    const auto found = findProjectFile(temp.path());
+    const std::optional<std::filesystem::path> found = findProjectFile(temp.path());
 
     EXPECT_EQ(found, file);
 }
@@ -24,7 +24,7 @@ TEST(DiscoveryTest, FindsTheFileTwoFoldersUp) {
     const auto file = temp.write("notch.toml", "");
     const auto start = temp.mkdir("a/b");
 
-    const auto found = findProjectFile(start);
+    const std::optional<std::filesystem::path> found = findProjectFile(start);
 
     EXPECT_EQ(found, file);
 }
@@ -34,7 +34,7 @@ TEST(DiscoveryTest, TheChildFolderFileWinsOverTheParentFolderFile) {
     temp.write("notch.toml", "");
     const auto child_file = temp.write("child/notch.toml", "");
 
-    const auto found = findProjectFile(temp.path() / "child");
+    const std::optional<std::filesystem::path> found = findProjectFile(temp.path() / "child");
 
     EXPECT_EQ(found, child_file);
 }
@@ -45,7 +45,7 @@ TEST(DiscoveryTest, FindsTheFileNextToAGitDirectoryFromASubfolder) {
     temp.mkdir("repo/.git");
     const auto start = temp.mkdir("repo/src");
 
-    const auto found = findProjectFile(start);
+    const std::optional<std::filesystem::path> found = findProjectFile(start);
 
     EXPECT_EQ(found, file);
 }
@@ -55,7 +55,7 @@ TEST(DiscoveryTest, FindsTheFileNextToAGitFileFromThatFolder) {
     const auto file = temp.write("repo/notch.toml", "");
     temp.write("repo/.git", "gitdir: ../.git/worktrees/repo\n");
 
-    const auto found = findProjectFile(temp.path() / "repo");
+    const std::optional<std::filesystem::path> found = findProjectFile(temp.path() / "repo");
 
     EXPECT_EQ(found, file);
 }
@@ -66,7 +66,7 @@ TEST(DiscoveryTest, StopsAtAGitDirectory) {
     temp.mkdir("repo/.git");
     const auto start = temp.mkdir("repo/src");
 
-    const auto found = findProjectFile(start);
+    const std::optional<std::filesystem::path> found = findProjectFile(start);
 
     EXPECT_EQ(found, std::nullopt);
 }
@@ -77,7 +77,7 @@ TEST(DiscoveryTest, StopsAtAGitFile) {
     temp.write("repo/.git", "gitdir: ../.git/worktrees/repo\n");
     const auto start = temp.mkdir("repo/src");
 
-    const auto found = findProjectFile(start);
+    const std::optional<std::filesystem::path> found = findProjectFile(start);
 
     EXPECT_EQ(found, std::nullopt);
 }
@@ -87,7 +87,7 @@ TEST(DiscoveryTest, SkipsAFolderNamedLikeTheProjectFile) {
     const auto file = temp.write("notch.toml", "");
     temp.mkdir("child/notch.toml");
 
-    const auto found = findProjectFile(temp.path() / "child");
+    const std::optional<std::filesystem::path> found = findProjectFile(temp.path() / "child");
 
     EXPECT_EQ(found, file);
 }
@@ -100,7 +100,7 @@ TEST(DiscoveryTest, FindsASymlinkToAProjectFile) {
     std::filesystem::create_symlink(target, start / "notch.toml", error);
     if (error) GTEST_SKIP() << "cannot create a symlink: " << error.message();
 
-    const auto found = findProjectFile(start);
+    const std::optional<std::filesystem::path> found = findProjectFile(start);
 
     EXPECT_EQ(found, start / "notch.toml");
 }
@@ -113,9 +113,10 @@ TEST(DiscoveryTest, ReturnsNothingWhenNoFolderUpToTheRootHoldsTheFile) {
         if (std::filesystem::exists(folder / ".git", error)) GTEST_SKIP() << folder << " holds a .git";
         if (folder == folder.parent_path()) break;
     }
+
     const auto start = temp.mkdir("a/b");
 
-    const auto found = findProjectFile(start);
+    const std::optional<std::filesystem::path> found = findProjectFile(start);
 
     EXPECT_EQ(found, std::nullopt);
 }

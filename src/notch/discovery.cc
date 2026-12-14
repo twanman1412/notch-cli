@@ -1,8 +1,12 @@
+// notch/project.h is this file's own header. clang-format would move it
+// into the project group, since its name differs from this file's.
+// clang-format off
+#include "notch/project.h"
+// clang-format on
+
 #include <filesystem>
 #include <optional>
 #include <system_error>
-
-#include "notch/project.h"
 
 namespace notch {
 namespace {

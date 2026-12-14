@@ -1,6 +1,7 @@
 #include "notch/project_rules.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <optional>
 #include <string_view>

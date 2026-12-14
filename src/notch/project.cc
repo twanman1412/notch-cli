@@ -17,6 +17,7 @@ std::string sortAndFormatFirst(std::vector<Diagnostic> &diagnostics) {
 
     std::stable_sort(diagnostics.begin(), diagnostics.end(), [](const Diagnostic &a, const Diagnostic &b) {
         if (a.line != b.line) return a.line < b.line;
+
         return a.column < b.column;
     });
 

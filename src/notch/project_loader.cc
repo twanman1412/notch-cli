@@ -1,3 +1,9 @@
+// notch/project.h is this file's own header. clang-format would move it
+// into the project group, since its name differs from this file's.
+// clang-format off
+#include "notch/project.h"
+// clang-format on
+
 #include <algorithm>
 #include <cerrno>
 #include <filesystem>
@@ -16,7 +22,6 @@
 #include <toml++/toml.hpp>
 
 #include "notch/dependency_graph.h"
-#include "notch/project.h"
 #include "notch/project_rules.h"
 
 namespace notch {
@@ -116,14 +121,14 @@ void readProjectTable(const toml::table &document, Project &project, Problems &p
     requireKey(*table, "name", "[project]", problems);
     requireKey(*table, "version", "[project]", problems);
 
-    if (const auto name = readString(*table, "name", problems)) {
+    if (const std::optional<std::string> name = readString(*table, "name", problems)) {
         if (!isValidProjectName(*name)) {
             problems.add(table->get("name")->source().begin, "invalid project name '" + *name + "': use lowercase letters, digits, '-' and '_', starting with a letter or digit");
         }
         project.name = *name;
     }
 
-    if (const auto version = readString(*table, "version", problems)) {
+    if (const std::optional<std::string> version = readString(*table, "version", problems)) {
         if (!isValidVersion(*version)) {
             problems.add(table->get("version")->source().begin, "invalid version '" + *version + "': expected a SemVer version such as 1.2.0");
         }
@@ -181,7 +186,7 @@ std::filesystem::path readCwd(const toml::node &cwd, Problems &problems) {
         return {};
     }
 
-    const auto normal = normalizeCwd(value->get());
+    const std::optional<std::filesystem::path> normal = normalizeCwd(value->get());
     if (!normal) {
         problems.add(cwd.source().begin, "cwd must be a relative path inside the project root");
         return {};
@@ -283,9 +288,15 @@ void readTargets(const toml::table &document, Project &project, Problems &proble
         Target target;
         target.name = name;
         target.description = readString(*table, "description", problems).value_or("");
-        if (const toml::node *command = table->get("command")) target.steps = readSteps(*command, problems);
-        if (const toml::node *cwd = table->get("cwd")) target.cwd = readCwd(*cwd, problems);
-        if (const toml::node *env = table->get("env")) target.env = readEnv(*env, problems);
+        if (const toml::node *command = table->get("command")) {
+            target.steps = readSteps(*command, problems);
+        }
+        if (const toml::node *cwd = table->get("cwd")) {
+            target.cwd = readCwd(*cwd, problems);
+        }
+        if (const toml::node *env = table->get("env")) {
+            target.env = readEnv(*env, problems);
+        }
 
         std::vector<std::string> &edges = graph[name];
         if (const toml::node *depends_on = table->get("depends_on")) {
@@ -310,8 +321,12 @@ void readTargets(const toml::table &document, Project &project, Problems &proble
 Project loadProject(const std::filesystem::path &file) {
     const std::string content = readFile(file);
 
+    std::error_code absolute_error;
+    const std::filesystem::path absolute_file = std::filesystem::absolute(file, absolute_error);
+    if (absolute_error) throw cannotRead(file, absolute_error);
+
     Project project;
-    project.file = std::filesystem::absolute(file).lexically_normal();
+    project.file = absolute_file.lexically_normal();
     project.root = project.file.parent_path();
 
     Problems problems(project.file);

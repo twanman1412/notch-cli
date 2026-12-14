@@ -38,7 +38,9 @@ IndexedGraph indexGraph(const std::map<std::string, std::vector<std::string>> &g
         std::vector<int> &edges = indexed.edges[index_of.at(name)];
         for (const std::string &dependency : dependencies) {
             const auto found = index_of.find(dependency);
-            if (found != index_of.end()) edges.push_back(found->second);
+            if (found != index_of.end()) {
+                edges.push_back(found->second);
+            }
         }
     }
 

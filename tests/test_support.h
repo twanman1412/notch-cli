@@ -21,7 +21,7 @@ public:
     // Creates the folder. Throws std::runtime_error when it cannot.
     TempDir() {
         static std::atomic<unsigned> counter{0};
-        const auto base = std::filesystem::temp_directory_path();
+        const std::filesystem::path base = std::filesystem::temp_directory_path();
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
 
         for (int attempt = 0; attempt < 100; ++attempt) {
