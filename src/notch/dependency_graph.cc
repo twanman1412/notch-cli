@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 #include <map>
 #include <string>
 #include <utility>
@@ -10,32 +11,32 @@
 namespace notch {
 namespace {
 
-constexpr int kUnvisited = -1;
+constexpr std::size_t kUnvisited = std::numeric_limits<std::size_t>::max();
 
 // The graph with Targets numbered alphabetically; edges to names absent as
 // keys are dropped.
 struct IndexedGraph {
     std::vector<std::string> names;
-    std::vector<std::vector<int>> edges;
+    std::vector<std::vector<std::size_t>> edges;
 };
 
 // A depth-first search position: a node and the next of its edges to follow.
 struct Frame {
-    int node;
+    std::size_t node;
     std::size_t next_edge;
 };
 
 IndexedGraph indexGraph(const std::map<std::string, std::vector<std::string>> &graph) {
     IndexedGraph indexed;
-    std::map<std::string, int> index_of;
+    std::map<std::string, std::size_t> index_of;
     for (const auto &[name, dependencies] : graph) {
-        index_of.emplace(name, static_cast<int>(indexed.names.size()));
+        index_of.emplace(name, indexed.names.size());
         indexed.names.push_back(name);
     }
 
     indexed.edges.resize(indexed.names.size());
     for (const auto &[name, dependencies] : graph) {
-        std::vector<int> &edges = indexed.edges[index_of.at(name)];
+        std::vector<std::size_t> &edges = indexed.edges[index_of.at(name)];
         for (const std::string &dependency : dependencies) {
             const auto found = index_of.find(dependency);
             if (found != index_of.end()) {
@@ -48,18 +49,18 @@ IndexedGraph indexGraph(const std::map<std::string, std::vector<std::string>> &g
 }
 
 // Tarjan's algorithm, iterative. Returns the component id of every node.
-std::vector<int> findComponents(const IndexedGraph &graph) {
-    const int node_count = static_cast<int>(graph.names.size());
-    std::vector<int> component(node_count, kUnvisited);
-    std::vector<int> order(node_count, kUnvisited);
-    std::vector<int> low_link(node_count, 0);
+std::vector<std::size_t> findComponents(const IndexedGraph &graph) {
+    const std::size_t node_count = graph.names.size();
+    std::vector<std::size_t> component(node_count, kUnvisited);
+    std::vector<std::size_t> order(node_count, kUnvisited);
+    std::vector<std::size_t> low_link(node_count, 0);
     std::vector<bool> on_stack(node_count, false);
-    std::vector<int> stack;
+    std::vector<std::size_t> stack;
     std::vector<Frame> frames;
-    int next_order = 0;
-    int next_component = 0;
+    std::size_t next_order = 0;
+    std::size_t next_component = 0;
 
-    for (int root = 0; root < node_count; ++root) {
+    for (std::size_t root = 0; root < node_count; ++root) {
         if (order[root] != kUnvisited) continue;
 
         frames.push_back({root, 0});
@@ -69,10 +70,10 @@ std::vector<int> findComponents(const IndexedGraph &graph) {
 
         while (!frames.empty()) {
             Frame &frame = frames.back();
-            const int node = frame.node;
+            const std::size_t node = frame.node;
 
             if (frame.next_edge < graph.edges[node].size()) {
-                const int next = graph.edges[node][frame.next_edge++];
+                const std::size_t next = graph.edges[node][frame.next_edge++];
                 if (order[next] == kUnvisited) {
                     order[next] = low_link[next] = next_order++;
                     stack.push_back(next);
@@ -85,7 +86,7 @@ std::vector<int> findComponents(const IndexedGraph &graph) {
             }
 
             if (low_link[node] == order[node]) {
-                int member = kUnvisited;
+                std::size_t member = kUnvisited;
                 while (member != node) {
                     member = stack.back();
                     stack.pop_back();
@@ -97,7 +98,7 @@ std::vector<int> findComponents(const IndexedGraph &graph) {
 
             frames.pop_back();
             if (!frames.empty()) {
-                const int parent = frames.back().node;
+                const std::size_t parent = frames.back().node;
                 low_link[parent] = std::min(low_link[parent], low_link[node]);
             }
         }
@@ -107,10 +108,10 @@ std::vector<int> findComponents(const IndexedGraph &graph) {
 }
 
 // The incoming edges of every node of graph.
-std::vector<std::vector<int>> reverseEdges(const IndexedGraph &graph) {
-    std::vector<std::vector<int>> reverse(graph.names.size());
-    for (int node = 0; node < static_cast<int>(graph.edges.size()); ++node) {
-        for (const int next : graph.edges[node]) {
+std::vector<std::vector<std::size_t>> reverseEdges(const IndexedGraph &graph) {
+    std::vector<std::vector<std::size_t>> reverse(graph.names.size());
+    for (std::size_t node = 0; node < graph.edges.size(); ++node) {
+        for (const std::size_t next : graph.edges[node]) {
             reverse[next].push_back(node);
         }
     }
@@ -129,7 +130,7 @@ public:
           component_size_(graph.names.size(), 0),
           walked_(graph.names.size(), kUnvisited),
           reaches_start_(graph.names.size(), kUnvisited) {
-        for (const int id : component_) {
+        for (const std::size_t id : component_) {
             ++component_size_[id];
         }
     }
@@ -144,7 +145,7 @@ public:
     // dead end whose subtree holds none of them, so skipping it leaves the
     // path unchanged. Each start then costs about the smaller of its forward
     // and its backward reach.
-    std::vector<std::string> cycleFrom(int start) {
+    std::vector<std::string> cycleFrom(std::size_t start) {
         if (component_size_[component_[start]] < 2) return {};
 
         std::vector<Frame> frames = {{start, 0}};
@@ -154,12 +155,12 @@ public:
 
         while (!frames.empty()) {
             Frame &frame = frames.back();
-            const std::vector<int> &edges = graph_.edges[frame.node];
+            const std::vector<std::size_t> &edges = graph_.edges[frame.node];
 
             if (frame.next_edge == edges.size()) {
                 frames.pop_back();
             } else {
-                const int next = edges[frame.next_edge++];
+                const std::size_t next = edges[frame.next_edge++];
                 if (next == start) return pathOf(frames, start);
 
                 const bool enterable = backward.empty() ? reaches_start_[next] == start : isAfter(next, start);
@@ -179,22 +180,22 @@ public:
 
 private:
     // True when node is in start's component and sorts after start.
-    bool isAfter(int node, int start) const {
+    bool isAfter(std::size_t node, std::size_t start) const {
         return node > start && component_[node] == component_[start];
     }
 
     // Follows one incoming edge of the backward search from start, marking
     // the node it leads from. Leaves backward empty once the search is done.
-    void stepBackward(std::vector<Frame> &backward, int start) {
+    void stepBackward(std::vector<Frame> &backward, std::size_t start) {
         Frame &frame = backward.back();
-        const std::vector<int> &edges = reverse_[frame.node];
+        const std::vector<std::size_t> &edges = reverse_[frame.node];
 
         if (frame.next_edge == edges.size()) {
             backward.pop_back();
             return;
         }
 
-        const int previous = edges[frame.next_edge++];
+        const std::size_t previous = edges[frame.next_edge++];
         if (isAfter(previous, start) && reaches_start_[previous] != start) {
             reaches_start_[previous] = start;
             backward.push_back({previous, 0});
@@ -202,7 +203,7 @@ private:
     }
 
     // The names along frames, then start again to close the cycle.
-    std::vector<std::string> pathOf(const std::vector<Frame> &frames, int start) const {
+    std::vector<std::string> pathOf(const std::vector<Frame> &frames, std::size_t start) const {
         std::vector<std::string> cycle;
         cycle.reserve(frames.size() + 1);
         for (const Frame &frame : frames) {
@@ -214,11 +215,11 @@ private:
     }
 
     const IndexedGraph &graph_;
-    std::vector<std::vector<int>> reverse_;
-    std::vector<int> component_;
-    std::vector<int> component_size_;
-    std::vector<int> walked_;
-    std::vector<int> reaches_start_;
+    std::vector<std::vector<std::size_t>> reverse_;
+    std::vector<std::size_t> component_;
+    std::vector<std::size_t> component_size_;
+    std::vector<std::size_t> walked_;
+    std::vector<std::size_t> reaches_start_;
 };
 
 }  // namespace
@@ -231,7 +232,7 @@ std::vector<std::vector<std::string>> findDependencyCycles(
     // Nodes are numbered alphabetically, so cycles come out sorted by their
     // first Target.
     std::vector<std::vector<std::string>> cycles;
-    for (int node = 0; node < static_cast<int>(indexed.names.size()); ++node) {
+    for (std::size_t node = 0; node < indexed.names.size(); ++node) {
         std::vector<std::string> cycle = finder.cycleFrom(node);
         if (!cycle.empty()) {
             cycles.push_back(std::move(cycle));
