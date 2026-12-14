@@ -197,7 +197,7 @@ TEST(ProjectCommandTest, FileLoadsThatFileInsteadOfTheOneInTheCurrentFolder) {
         EXPECT_EQ(result.exit_code, kExitOk) << option;
         EXPECT_TRUE(result.out.starts_with("name: other\n")) << option;
         EXPECT_NE(result.out.find("\nroot: " + (dir.path() / "other").string() + "\n"), std::string::npos) << option;
-        EXPECT_NE(result.out.find("\nfile: " + (dir.path() / "other/notch.toml").string() + "\n"), std::string::npos) << option;
+        EXPECT_NE(result.out.find("\nfile: " + (dir.path() / "other" / "notch.toml").string() + "\n"), std::string::npos) << option;
     }
 }
 

@@ -48,10 +48,10 @@ public:
     const std::filesystem::path &path() const { return path_; }
 
     // Writes content to relative (inside this folder), creating its parent
-    // folders. Returns the file's absolute path. Throws std::runtime_error
-    // when the file cannot be written.
+    // folders. Returns the file's absolute path, with native separators.
+    // Throws std::runtime_error when the file cannot be written.
     std::filesystem::path write(const std::filesystem::path &relative, std::string_view content) const {
-        const std::filesystem::path file = path_ / relative;
+        const std::filesystem::path file = nativePath(relative);
         std::filesystem::create_directories(file.parent_path());
 
         std::ofstream stream(file, std::ios::binary);
@@ -62,15 +62,22 @@ public:
     }
 
     // Creates the folder relative (inside this folder) and its parents.
-    // Returns its absolute path.
+    // Returns its absolute path, with native separators.
     std::filesystem::path mkdir(const std::filesystem::path &relative) const {
-        const std::filesystem::path folder = path_ / relative;
+        const std::filesystem::path folder = nativePath(relative);
         std::filesystem::create_directories(folder);
 
         return folder;
     }
 
 private:
+    // relative inside this folder, with native separators, so "a/b" compares
+    // equal to the paths notch prints on Windows.
+    std::filesystem::path nativePath(const std::filesystem::path &relative) const {
+        std::filesystem::path path = path_ / relative;
+        return path.make_preferred();
+    }
+
     std::filesystem::path path_;
 };
 

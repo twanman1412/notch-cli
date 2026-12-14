@@ -2,6 +2,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -238,8 +239,10 @@ TEST(ProjectLoaderTest, AMissingFileCannotBeRead) {
         EXPECT_EQ(diagnostic.file, std::filesystem::path());
         EXPECT_EQ(diagnostic.line, 0);
         EXPECT_EQ(diagnostic.column, 0);
-        EXPECT_EQ(diagnostic.message, "cannot read missing.toml: No such file or directory");
-        EXPECT_STREQ(error.what(), "notch: cannot read missing.toml: No such file or directory");
+        // The reason is the platform's wording: "No such file or directory" on POSIX.
+        const std::string reason = std::make_error_code(std::errc::no_such_file_or_directory).message();
+        EXPECT_EQ(diagnostic.message, "cannot read missing.toml: " + reason);
+        EXPECT_EQ(std::string(error.what()), "notch: cannot read missing.toml: " + reason);
     }
 }
 
@@ -254,7 +257,9 @@ TEST(ProjectLoaderTest, AFolderCannotBeRead) {
     } catch (const ProjectError &error) {
         ASSERT_EQ(error.diagnostics().size(), 1U);
         EXPECT_EQ(error.diagnostics().front().file, std::filesystem::path());
-        EXPECT_EQ(error.diagnostics().front().message, "cannot read folder: Is a directory");
+        // The reason is the platform's wording: "Is a directory" on POSIX.
+        const std::string reason = std::make_error_code(std::errc::is_a_directory).message();
+        EXPECT_EQ(error.diagnostics().front().message, "cannot read folder: " + reason);
     }
 }
 
