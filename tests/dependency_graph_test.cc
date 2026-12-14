@@ -58,10 +58,28 @@ TEST(DependencyGraphTest, DisjointCyclesAreBothReportedSortedByFirstTarget) {
     EXPECT_EQ(findDependencyCycles(graph), (Cycles{{"a", "b", "a"}, {"x", "y", "x"}}));
 }
 
-TEST(DependencyGraphTest, ComponentWithTwoCyclesIsReportedOnceFollowingFileOrder) {
+TEST(DependencyGraphTest, TwoCyclesThroughTheSameFirstTargetAreReportedOnceFollowingFileOrder) {
     const Graph graph = {{"a", {"b", "c"}}, {"b", {"a"}}, {"c", {"a"}}};
 
     EXPECT_EQ(findDependencyCycles(graph), (Cycles{{"a", "b", "a"}}));
+}
+
+TEST(DependencyGraphTest, OverlappingCyclesAreEachReportedAtTheirFirstTarget) {
+    const Graph graph = {{"a", {"b"}}, {"b", {"a", "c"}}, {"c", {"b"}}};
+
+    EXPECT_EQ(findDependencyCycles(graph), (Cycles{{"a", "b", "a"}, {"b", "c", "b"}}));
+}
+
+TEST(DependencyGraphTest, CycleOfALaterTargetSkipsEdgesToEarlierTargets) {
+    const Graph graph = {{"a", {"b"}}, {"b", {"a", "c"}}, {"c", {"a", "b"}}};
+
+    EXPECT_EQ(findDependencyCycles(graph), (Cycles{{"a", "b", "a"}, {"b", "c", "b"}}));
+}
+
+TEST(DependencyGraphTest, CycleOnlyThroughAnEarlierTargetIsNotReportedAgain) {
+    const Graph graph = {{"a", {"b"}}, {"b", {"c"}}, {"c", {"a", "d"}}, {"d", {"a"}}};
+
+    EXPECT_EQ(findDependencyCycles(graph), (Cycles{{"a", "b", "c", "a"}}));
 }
 
 TEST(DependencyGraphTest, CyclePathFollowsTheFirstDeclaredEdgeInsideTheComponent) {
@@ -79,7 +97,7 @@ TEST(DependencyGraphTest, CyclePathSkipsEdgesLeavingTheComponent) {
 TEST(DependencyGraphTest, CyclePathBacktracksOutOfAnInnerLoop) {
     const Graph graph = {{"a", {"b"}}, {"b", {"c", "d"}}, {"c", {"b"}}, {"d", {"a"}}};
 
-    EXPECT_EQ(findDependencyCycles(graph), (Cycles{{"a", "b", "d", "a"}}));
+    EXPECT_EQ(findDependencyCycles(graph), (Cycles{{"a", "b", "d", "a"}, {"b", "c", "b"}}));
 }
 
 TEST(DependencyGraphTest, EdgesToNamesAbsentAsKeysAreTolerated) {
@@ -118,6 +136,22 @@ TEST(DependencyGraphTest, LongCycleIsReportedWhole) {
     ASSERT_EQ(cycles[0].size(), static_cast<std::size_t>(kLength + 1));
     EXPECT_EQ(cycles[0].front(), targetName(0));
     EXPECT_EQ(cycles[0][1], targetName(1));
+    EXPECT_EQ(cycles[0].back(), targetName(0));
+}
+
+TEST(DependencyGraphTest, LongCycleAgainstAlphabeticalOrderIsReportedWhole) {
+    constexpr int kLength = 200000;
+    Graph graph;
+    for (int i = 0; i < kLength; ++i) {
+        graph[targetName(i)] = {targetName((i + kLength - 1) % kLength)};
+    }
+
+    const Cycles cycles = findDependencyCycles(graph);
+
+    ASSERT_EQ(cycles.size(), 1u);
+    ASSERT_EQ(cycles[0].size(), static_cast<std::size_t>(kLength + 1));
+    EXPECT_EQ(cycles[0].front(), targetName(0));
+    EXPECT_EQ(cycles[0][1], targetName(kLength - 1));
     EXPECT_EQ(cycles[0].back(), targetName(0));
 }
 

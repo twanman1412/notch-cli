@@ -560,6 +560,17 @@ TEST(ProjectLoaderTest, ReportsAThreeTargetCycleOnce) {
     EXPECT_EQ(problems, std::vector<std::string>{"7:14: dependency cycle: a -> c -> b -> a"});
 }
 
+TEST(ProjectLoaderTest, ReportsOverlappingCyclesEachAtItsFirstTargetsDependsOn) {
+    const TempDir temp;
+
+    const auto problems = targetProblems(temp,
+                                         "[targets.a]\ncommand = \"x\"\ndepends_on = [\"b\"]\n"
+                                         "[targets.b]\ncommand = \"x\"\ndepends_on = [\"a\", \"c\"]\n"
+                                         "[targets.c]\ncommand = \"x\"\ndepends_on = [\"b\"]\n");
+
+    EXPECT_EQ(problems, (std::vector<std::string>{"7:14: dependency cycle: a -> b -> a", "10:14: dependency cycle: b -> c -> b"}));
+}
+
 // Collecting every problem
 
 TEST(ProjectLoaderTest, ReportsTheBrokenBehaviourExample) {
