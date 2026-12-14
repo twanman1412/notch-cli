@@ -24,7 +24,7 @@ add_library(notch_warnings INTERFACE)
 if(MSVC)
     target_compile_options(notch_warnings INTERFACE /W4 /permissive- $<$<BOOL:${NOTCH_WARNINGS_AS_ERRORS}>:/WX>)
 else()
-    target_compile_options(notch_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion $<$<BOOL:${NOTCH_WARNINGS_AS_ERRORS}>:-Werror>)
+    target_compile_options(notch_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion $<$<BOOL:${NOTCH_WARNINGS_AS_ERRORS}>:-Werror>)
 endif()
 
 include(FetchContent)
