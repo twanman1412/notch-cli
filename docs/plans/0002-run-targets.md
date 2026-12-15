@@ -271,3 +271,9 @@ Integration needs every task.
   notch is single-threaded. A `waitpid` error other than `EINTR` also throws
   `StepStartError`. Error texts: `<cwd>: <strerror>` for `chdir`,
   `<program>: <strerror>` for `execve`.
+- **D:** merged but not yet verified, as it is compiled only on Windows CI.
+  Beyond the plan: `findShell` throws `std::runtime_error` if the system
+  folder cannot be read; `runStep` throws `std::runtime_error` if waiting or
+  reading the exit code fails, and passes `nullptr` as the folder when `cwd`
+  is empty; a missing `cwd` prefixes the error with `<cwd>: `. An extra test
+  expects `exit /b -1073741510` to give `kInterrupted`.
