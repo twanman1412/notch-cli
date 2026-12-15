@@ -2,7 +2,7 @@
 
 - **Spec:** [0002](../specs/0002-run-targets.md)
 - **Branch:** `feat/run-targets`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 
