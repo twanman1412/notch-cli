@@ -15,7 +15,6 @@
 #include <limits>
 #include <map>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -239,7 +238,7 @@ Shell findShell() {
     const UINT size = GetSystemDirectoryW(nullptr, 0);
     std::wstring folder(size, L'\0');
     const UINT written = size == 0 ? 0 : GetSystemDirectoryW(folder.data(), size);
-    if (written == 0 || written >= size) throw std::runtime_error("cannot find the Windows system folder: " + errorText(GetLastError()));
+    if (written == 0 || written >= size) throw StepStartError("cannot find the Windows system folder: " + errorText(GetLastError()));
 
     folder.resize(written);
     return Shell{ShellKind::kCmd, std::filesystem::path(folder) / L"cmd.exe"};
@@ -266,12 +265,12 @@ StepResult runStep(const Shell &shell, std::string_view step, const std::filesys
     const Handle thread_handle(process.hThread);
 
     if (WaitForSingleObject(process_handle.get(), INFINITE) != WAIT_OBJECT_0) {
-        throw std::runtime_error("cannot wait for a step: " + errorText(GetLastError()));
+        throw StepStartError("cannot wait for a step: " + errorText(GetLastError()));
     }
 
     DWORD exit_code = 0;
     if (GetExitCodeProcess(process_handle.get(), &exit_code) == FALSE) {
-        throw std::runtime_error("cannot read a step's exit code: " + errorText(GetLastError()));
+        throw StepStartError("cannot read a step's exit code: " + errorText(GetLastError()));
     }
 
     if (exit_code == kControlCExit) return StepResult{StepResult::End::kInterrupted, 0};

@@ -1,6 +1,7 @@
 #include "notch/cli.h"
 
 #include <cstddef>
+#include <exception>
 #include <filesystem>
 #include <optional>
 #include <ostream>
@@ -82,6 +83,17 @@ int runProject(const std::optional<std::filesystem::path> &file, std::ostream &o
     return kExitOk;
 }
 
+// The Shell for this run, or nullopt after writing why it can't be found to
+// err.
+std::optional<Shell> shellFor(std::ostream &err) {
+    try {
+        return findShell();
+    } catch (const std::exception &error) {
+        err << "notch: " << error.what() << '\n';
+        return std::nullopt;
+    }
+}
+
 // Runs `notch run <target>...`: checks the names, loads the Project, checks
 // the names against its Targets, then runs them and their Dependencies.
 int runRun(const std::optional<std::filesystem::path> &file, std::span<const std::string_view> names,
@@ -107,9 +119,12 @@ int runRun(const std::optional<std::filesystem::path> &file, std::span<const std
 
     const std::vector<std::string> targets(names.begin(), names.end());
 
+    const std::optional<Shell> shell = shellFor(err);
+    if (!shell) return kExitTargetFailed;
+
     // Nothing of notch's own may interleave with the Steps' output.
     out.flush();
-    return runTargets(*project, targets, findShell(), err);
+    return runTargets(*project, targets, *shell, err);
 }
 
 }  // namespace

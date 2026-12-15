@@ -20,7 +20,9 @@ std::vector<std::string> runOrder(const Project &project, std::span<const std::s
 // Runs every Target in runOrder(project, targets), each of its Steps in order
 // through shell, in project.root / target.cwd, with target.env merged into
 // notch's environment. Writes the echo and failure lines of spec 0002 to log.
-// Returns kExitOk, kExitTargetFailed or kExitInterrupted.
+// Returns kExitOk, kExitTargetFailed or kExitInterrupted. A Step that runStep
+// can't run is logged and returned as kExitTargetFailed, so nothing escapes
+// but std::bad_alloc.
 int runTargets(const Project &project, std::span<const std::string> targets,
                const Shell &shell, std::ostream &log);
 
