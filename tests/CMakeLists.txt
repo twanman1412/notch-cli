@@ -12,8 +12,28 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(notch_tests
     cli_test.cc
+    dependency_graph_test.cc
+    discovery_test.cc
+    project_command_test.cc
+    project_loader_test.cc
+    project_printer_test.cc
+    project_rules_test.cc
+    project_test.cc
+    process_support_test.cc
+    run_command_test.cc
+    run_end_to_end_test.cc
+    run_order_test.cc
+    runner_test.cc
 )
+if(WIN32)
+    target_sources(notch_tests PRIVATE process_windows_test.cc)
+else()
+    target_sources(notch_tests PRIVATE process_test.cc)
+endif()
 target_link_libraries(notch_tests PRIVATE notch_core notch_warnings GTest::gtest_main)
+# The end-to-end tests run the notch binary itself.
+target_compile_definitions(notch_tests PRIVATE NOTCH_BINARY="$<TARGET_FILE:notch>")
+add_dependencies(notch_tests notch)
 
 include(GoogleTest)
 gtest_discover_tests(notch_tests)

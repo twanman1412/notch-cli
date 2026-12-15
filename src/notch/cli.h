@@ -10,14 +10,30 @@ namespace notch {
 // Exit code for a successful run.
 constexpr int kExitOk = 0;
 
+// Exit code for `run` when a Step fails or cannot be started.
+constexpr int kExitTargetFailed = 1;
+
 // Exit code for a command line notch does not understand.
 constexpr int kExitUsage = 2;
+
+// Exit code for any Project file problem, including no Project file found.
+constexpr int kExitProject = 3;
+
+// Exit code for `run` when a Step was ended by an interrupt (128 + SIGINT).
+constexpr int kExitInterrupted = 130;
 
 // Runs the notch command line.
 //
 // args holds the arguments without the program name. Normal output goes to
-// out and diagnostics to err. Returns the process exit code: kExitOk on
-// success, kExitUsage for an unknown option or command.
+// out and diagnostics to err. A subcommand that needs the Project loads the
+// file named by --file, or finds one by Discovery from
+// std::filesystem::current_path(). Returns the process exit code: kExitOk on
+// success, kExitUsage for a command line notch does not understand or a
+// Target name the Project lacks, and kExitProject when the Project file is
+// missing, unreadable or invalid. The run subcommand runs Targets and their
+// Dependencies, writing its echo and failure lines to err, and returns
+// kExitTargetFailed when a Step fails or cannot be started, and
+// kExitInterrupted when a Step was ended by an interrupt.
 int run(std::span<const std::string_view> args, std::ostream &out, std::ostream &err);
 
 }  // namespace notch
