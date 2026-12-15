@@ -100,7 +100,7 @@ TEST_F(RunEndToEndTest, AStepWithoutCwdRunsInTheProjectRootWhenStartedInASubfold
 TEST_F(RunEndToEndTest, PwdPrintsTheRootOrTheTargetsCwdWhenStartedInASubfolder) {
 #ifdef _WIN32
     GTEST_SKIP() << "pwd prints Unix-style paths only on Unix";
-#endif
+#else
     dir_.mkdir("sub");
     writeProject(
             "[targets.root]\ncommand = \"pwd > root.txt\"\n"
@@ -112,6 +112,7 @@ TEST_F(RunEndToEndTest, PwdPrintsTheRootOrTheTargetsCwdWhenStartedInASubfolder) 
     EXPECT_EQ(result.exit_code, kExitOk);
     EXPECT_EQ(readFile(dir_.path() / "root.txt"), dir_.path().string() + "\n");
     EXPECT_EQ(readFile(dir_.path() / "sub" / "sub.txt"), (dir_.path() / "sub").string() + "\n");
+#endif
 }
 
 TEST_F(RunEndToEndTest, ASuccessfulRunWritesNothingToOutAndOnlyEchoLinesToErr) {
@@ -202,8 +203,7 @@ TEST_F(RunEndToEndTest, AnUnknownTargetExits2) {
 TEST_F(RunEndToEndTest, AStepKilledBySigtermExits1NamingTheSignal) {
 #ifdef _WIN32
     GTEST_SKIP() << "signals are Unix only";
-#endif
-
+#else
     writeProject("[targets.t]\ncommand = [\"kill -TERM $$\", \"echo never\"]\n");
 
     const int code = runBinary("run t");
@@ -211,13 +211,13 @@ TEST_F(RunEndToEndTest, AStepKilledBySigtermExits1NamingTheSignal) {
     EXPECT_EQ(code, kExitTargetFailed);
     EXPECT_EQ(out(), "");
     EXPECT_EQ(err(), "> t: kill -TERM $$\nnotch: target 't' failed: step 1 was killed by signal 15\n");
+#endif
 }
 
 TEST_F(RunEndToEndTest, AnInterruptedStepStopsTheRunAndExits130) {
 #ifdef _WIN32
     GTEST_SKIP() << "signals are Unix only";
-#endif
-
+#else
     writeProject(
             "[targets.t]\ncommand = [\"kill -INT $$\", \"echo never\"]\n"
             "[targets.u]\ncommand = \"echo never\"\n");
@@ -227,6 +227,7 @@ TEST_F(RunEndToEndTest, AnInterruptedStepStopsTheRunAndExits130) {
     EXPECT_EQ(code, kExitInterrupted);
     EXPECT_EQ(out(), "");
     EXPECT_EQ(err(), "> t: kill -INT $$\nnotch: interrupted\n");
+#endif
 }
 
 }  // namespace

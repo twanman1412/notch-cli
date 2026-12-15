@@ -108,6 +108,9 @@ TEST_F(RunnerTest, AStepThatExits130ByItselfIsAnOrdinaryFailure) {
 }
 
 TEST_F(RunnerTest, AStepKilledByASignalFailsNamingTheSignal) {
+#ifdef _WIN32
+    GTEST_SKIP() << "signals are Unix only";
+#else
     addTarget("t", {"kill -TERM $$", "echo never >> order.txt"});
 
     const int code = runNamed({"t"});
@@ -115,9 +118,13 @@ TEST_F(RunnerTest, AStepKilledByASignalFailsNamingTheSignal) {
     EXPECT_EQ(code, kExitTargetFailed);
     EXPECT_FALSE(std::filesystem::exists(root_.path() / "order.txt"));
     EXPECT_EQ(log_.str(), "> t: kill -TERM $$\nnotch: target 't' failed: step 1 was killed by signal 15\n");
+#endif
 }
 
 TEST_F(RunnerTest, AnInterruptedStepStopsTheRunAndReturns130) {
+#ifdef _WIN32
+    GTEST_SKIP() << "signals are Unix only";
+#else
     addTarget("a", {"kill -INT $$", "echo never >> order.txt"});
     addTarget("b", {"echo b >> order.txt"});
 
@@ -126,6 +133,7 @@ TEST_F(RunnerTest, AnInterruptedStepStopsTheRunAndReturns130) {
     EXPECT_EQ(code, kExitInterrupted);
     EXPECT_FALSE(std::filesystem::exists(root_.path() / "order.txt"));
     EXPECT_EQ(log_.str(), "> a: kill -INT $$\nnotch: interrupted\n");
+#endif
 }
 
 TEST_F(RunnerTest, AFailingDependencyStopsTheDependantAndEveryLaterTarget) {
@@ -158,6 +166,9 @@ TEST_F(RunnerTest, AMissingCwdFailsAfterEarlierTargetsHaveRun) {
 }
 
 TEST_F(RunnerTest, ACwdCreatedByAnEarlierTargetsStepWorks) {
+#ifdef _WIN32
+    GTEST_SKIP() << "pwd prints Unix-style paths only on Unix";
+#else
     addTarget("a", {"mkdir sub"});
     addTarget("b", {"pwd > here.txt"}, {"a"}, "sub");
 
@@ -165,15 +176,20 @@ TEST_F(RunnerTest, ACwdCreatedByAnEarlierTargetsStepWorks) {
 
     EXPECT_EQ(code, kExitOk);
     EXPECT_EQ(read("sub/here.txt"), (root_.path() / "sub").string() + "\n");
+#endif
 }
 
 TEST_F(RunnerTest, AStepWithoutCwdRunsInTheProjectRoot) {
+#ifdef _WIN32
+    GTEST_SKIP() << "pwd prints Unix-style paths only on Unix";
+#else
     addTarget("t", {"pwd > here.txt"});
 
     const int code = runNamed({"t"});
 
     EXPECT_EQ(code, kExitOk);
     EXPECT_EQ(read("here.txt"), root_.path().string() + "\n");
+#endif
 }
 
 TEST_F(RunnerTest, TheTargetsEnvReachesItsSteps) {
