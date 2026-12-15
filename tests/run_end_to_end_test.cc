@@ -66,7 +66,12 @@ protected:
     }
 
     std::string out() const { return readFile(dir_.path() / "out.txt"); }
-    std::string err() const { return readFile(dir_.path() / "err.txt"); }
+    // notch writes stderr in text mode, which ends lines with \r\n on Windows.
+    std::string err() const {
+        std::string text = readFile(dir_.path() / "err.txt");
+        std::erase(text, '\r');
+        return text;
+    }
 
     TempDir dir_;
 };
