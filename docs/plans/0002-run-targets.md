@@ -197,7 +197,7 @@ Integration needs every task.
     - `exit 130` gives exit 1
   - Skip the sh-syntax tests with `GTEST_SKIP` when `findShell().kind == kCmd`.
 - **Verify:** `make build && ctest --test-dir build/debug -R Runner`
-- [ ] Done
+- [x] Done
 
 ### F. The `run` subcommand
 
