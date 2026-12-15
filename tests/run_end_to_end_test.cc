@@ -102,21 +102,30 @@ TEST_F(RunEndToEndTest, AStepWithoutCwdRunsInTheProjectRootWhenStartedInASubfold
     EXPECT_FALSE(std::filesystem::exists(sub / "marker.txt"));
 }
 
-TEST_F(RunEndToEndTest, PwdPrintsTheRootOrTheTargetsCwdWhenStartedInASubfolder) {
+TEST_F(RunEndToEndTest, StepsRunInTheRootOrTheTargetsCwdWhenStartedInASubfolder) {
+    // pwd prints MSYS paths under sh.exe, so Windows checks only where the
+    // Steps wrote.
 #ifdef _WIN32
-    GTEST_SKIP() << "pwd prints Unix-style paths only on Unix";
+    const std::string step = "echo ran > here.txt";
 #else
+    const std::string step = "pwd > here.txt";
+#endif
+
     dir_.mkdir("sub");
-    writeProject(
-            "[targets.root]\ncommand = \"pwd > root.txt\"\n"
-            "[targets.sub]\ncommand = \"pwd > sub.txt\"\ncwd = \"sub\"\n");
-    const ScopedCurrentPath current(dir_.mkdir("src"));
+    const std::string root_target = "[targets.root]\ncommand = \"" + step + "\"\n";
+    writeProject(root_target + "[targets.sub]\ncommand = \"" + step + "\"\ncwd = \"sub\"\n");
+    const std::filesystem::path src = dir_.mkdir("src");
+    const ScopedCurrentPath current(src);
 
     const Result result = runNotch({"run", "root", "sub"});
 
     EXPECT_EQ(result.exit_code, kExitOk);
-    EXPECT_EQ(readFile(dir_.path() / "root.txt"), dir_.path().string() + "\n");
-    EXPECT_EQ(readFile(dir_.path() / "sub" / "sub.txt"), (dir_.path() / "sub").string() + "\n");
+    EXPECT_TRUE(std::filesystem::exists(dir_.path() / "here.txt"));
+    EXPECT_TRUE(std::filesystem::exists(dir_.path() / "sub" / "here.txt"));
+    EXPECT_FALSE(std::filesystem::exists(src / "here.txt"));
+#ifndef _WIN32
+    EXPECT_EQ(readFile(dir_.path() / "here.txt"), dir_.path().string() + "\n");
+    EXPECT_EQ(readFile(dir_.path() / "sub" / "here.txt"), (dir_.path() / "sub").string() + "\n");
 #endif
 }
 

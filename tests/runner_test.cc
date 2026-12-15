@@ -170,30 +170,23 @@ TEST_F(RunnerTest, AMissingCwdFailsAfterEarlierTargetsHaveRun) {
 }
 
 TEST_F(RunnerTest, ACwdCreatedByAnEarlierTargetsStepWorks) {
-#ifdef _WIN32
-    GTEST_SKIP() << "pwd prints Unix-style paths only on Unix";
-#else
     addTarget("a", {"mkdir sub"});
-    addTarget("b", {"pwd > here.txt"}, {"a"}, "sub");
+    addTarget("b", {"echo ran > here.txt"}, {"a"}, "sub");
 
     const int code = runNamed({"b"});
 
     EXPECT_EQ(code, kExitOk);
-    EXPECT_EQ(read("sub/here.txt"), (root_.path() / "sub").string() + "\n");
-#endif
+    EXPECT_TRUE(std::filesystem::exists(root_.path() / "sub" / "here.txt"));
+    EXPECT_FALSE(std::filesystem::exists(root_.path() / "here.txt"));
 }
 
 TEST_F(RunnerTest, AStepWithoutCwdRunsInTheProjectRoot) {
-#ifdef _WIN32
-    GTEST_SKIP() << "pwd prints Unix-style paths only on Unix";
-#else
-    addTarget("t", {"pwd > here.txt"});
+    addTarget("t", {"echo ran > here.txt"});
 
     const int code = runNamed({"t"});
 
     EXPECT_EQ(code, kExitOk);
-    EXPECT_EQ(read("here.txt"), root_.path().string() + "\n");
-#endif
+    EXPECT_TRUE(std::filesystem::exists(root_.path() / "here.txt"));
 }
 
 TEST_F(RunnerTest, TheTargetsEnvReachesItsSteps) {
