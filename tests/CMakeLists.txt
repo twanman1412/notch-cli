@@ -12,6 +12,13 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(notch_tests
     cli_test.cc
+    dependency_graph_test.cc
+    discovery_test.cc
+    project_command_test.cc
+    project_loader_test.cc
+    project_printer_test.cc
+    project_rules_test.cc
+    project_test.cc
 )
 target_link_libraries(notch_tests PRIVATE notch_core notch_warnings GTest::gtest_main)
 
