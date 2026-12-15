@@ -127,7 +127,7 @@ Integration needs every task.
     `kill -INT $$` gives `kInterrupted`, and the test process survives;
     `exit 130` gives `kExited` with 130; a missing `cwd` throws `StepStartError`.
 - **Verify:** `make build && ctest --test-dir build/debug -R 'ProcessTest'`
-- [ ] Done
+- [x] Done
 
 ### D. Windows process layer
 
@@ -266,3 +266,8 @@ Integration needs every task.
 - **B:** with `ignore_case`, an override replaces every base entry that matches
   it (e.g. both `Path` and `PATH`) and appears once, where the first match was.
   The spec does not say; record it in its Decisions.
+- **C:** uses `pipe()` plus `fcntl(FD_CLOEXEC)` instead of `pipe2(O_CLOEXEC)`,
+  since macOS has no `pipe2`. The race with a concurrent fork cannot occur, as
+  notch is single-threaded. A `waitpid` error other than `EINTR` also throws
+  `StepStartError`. Error texts: `<cwd>: <strerror>` for `chdir`,
+  `<program>: <strerror>` for `execve`.
