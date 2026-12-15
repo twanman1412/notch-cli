@@ -27,3 +27,5 @@ IncludeCategories:
     Priority: 3
   - Regex: '.*'
     Priority: 4
+# process_posix.cc and process_windows.cc implement process.h.
+IncludeIsMainRegex: '([-_](test|unittest|posix|windows))?$'

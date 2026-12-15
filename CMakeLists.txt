@@ -49,7 +49,15 @@ add_library(notch_core STATIC
     src/notch/project_loader.cc
     src/notch/project_printer.cc
     src/notch/project_rules.cc
+    src/notch/process_support.cc
+    src/notch/run_order.cc
+    src/notch/runner.cc
 )
+if(WIN32)
+    target_sources(notch_core PRIVATE src/notch/process_windows.cc)
+else()
+    target_sources(notch_core PRIVATE src/notch/process_posix.cc)
+endif()
 target_include_directories(notch_core PUBLIC src "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_compile_features(notch_core PUBLIC cxx_std_20)
 target_link_libraries(notch_core PRIVATE notch_warnings tomlplusplus::tomlplusplus)
