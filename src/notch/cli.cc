@@ -7,9 +7,13 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_set>
+#include <vector>
 
+#include "notch/process.h"
 #include "notch/project.h"
 #include "notch/project_printer.h"
+#include "notch/runner.h"
 #include "notch/version.h"
 
 namespace notch {
@@ -26,7 +30,8 @@ constexpr std::string_view kUsage =
         "  -f, --file <path>   load this Project file instead of searching for notch.toml\n"
         "\n"
         "Subcommands:\n"
-        "  project             print the Project as notch understands it\n";
+        "  project             print the Project as notch understands it\n"
+        "  run <target>...     run targets and their dependencies\n";
 
 int usageError(std::string_view message, std::ostream &err) {
     err << "notch: " << message << "\n\n"
@@ -77,6 +82,36 @@ int runProject(const std::optional<std::filesystem::path> &file, std::ostream &o
     return kExitOk;
 }
 
+// Runs `notch run <target>...`: checks the names, loads the Project, checks
+// the names against its Targets, then runs them and their Dependencies.
+int runRun(const std::optional<std::filesystem::path> &file, std::span<const std::string_view> names,
+           std::ostream &out, std::ostream &err) {
+    if (names.empty()) return usageError("run needs at least one target", err);
+
+    for (const std::string_view name : names) {
+        if (name.starts_with('-')) return usageError("run takes only target names, got '" + std::string(name) + "'", err);
+    }
+
+    const std::optional<Project> project = loadProjectFor(file, err);
+    if (!project) return kExitProject;
+
+    std::unordered_set<std::string_view> reported;
+    for (const std::string_view name : names) {
+        if (project->targets.contains(std::string(name))) continue;
+        if (!reported.insert(name).second) continue;
+
+        err << "notch: unknown target '" << name << "'\n";
+    }
+
+    if (!reported.empty()) return kExitUsage;
+
+    const std::vector<std::string> targets(names.begin(), names.end());
+
+    // Nothing of notch's own may interleave with the Steps' output.
+    out.flush();
+    return runTargets(*project, targets, findShell(), err);
+}
+
 }  // namespace
 
 int run(std::span<const std::string_view> args, std::ostream &out, std::ostream &err) {
@@ -120,6 +155,8 @@ int run(std::span<const std::string_view> args, std::ostream &out, std::ostream 
 
         return runProject(file, out, err);
     }
+
+    if (subcommand == "run") return runRun(file, rest, out, err);
 
     return unknownArgument(subcommand, err);
 }
