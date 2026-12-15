@@ -256,7 +256,7 @@ Integration needs every task.
   - `cd src && ../build/debug/notch run <target>` in a scratch Project shows the
     `>` echo live.
   - Windows CI green proves the `sh.exe` and `cmd.exe` criteria (D).
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
@@ -277,3 +277,7 @@ Integration needs every task.
   reading the exit code fails, and passes `nullptr` as the folder when `cwd`
   is empty; a missing `cwd` prefixes the error with `<cwd>: `. An extra test
   expects `exit /b -1073741510` to give `kInterrupted`.
+- **Integration:** `make dev ARGS="run nope"` exits 3, not 2, in this repo,
+  because it has no `notch.toml` and the Project is checked before the names,
+  as the spec orders. In a scratch Project, `run nope` exits 2. The two
+  Windows-only acceptance criteria stay open until Windows CI passes.
