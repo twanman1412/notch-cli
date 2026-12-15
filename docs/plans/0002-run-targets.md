@@ -228,7 +228,7 @@ Integration needs every task.
     - `--help` lists `run`
   - None of these tests reaches `runTargets`.
 - **Verify:** `make build && ctest --test-dir build/debug -R RunCommand`
-- [ ] Done
+- [x] Done
 
 ## Integration
 
