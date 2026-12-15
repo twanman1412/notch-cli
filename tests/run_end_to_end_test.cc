@@ -219,18 +219,24 @@ TEST_F(RunEndToEndTest, AStepKilledBySigtermExits1NamingTheSignal) {
 #endif
 }
 
-TEST_F(RunEndToEndTest, AnInterruptedStepStopsTheRunAndExits130) {
-#ifdef _WIN32
-    GTEST_SKIP() << "signals are Unix only";
-#else
+TEST_F(RunEndToEndTest, AStepKilledBySigintStopsTheRun) {
+    if (shellIsCmd()) GTEST_SKIP() << "uses sh syntax";
+
     writeProject(
             "[targets.t]\ncommand = [\"kill -INT $$\", \"echo never\"]\n"
             "[targets.u]\ncommand = \"echo never\"\n");
 
     const int code = runBinary("run t u");
 
-    EXPECT_EQ(code, kExitInterrupted);
     EXPECT_EQ(out(), "");
+#ifdef _WIN32
+    // sh.exe's SIGINT is not an interrupt to Windows (spec 0002, Decisions).
+    EXPECT_EQ(code, kExitTargetFailed);
+    const std::string expected = "> t: kill -INT $$\nnotch: target 't' failed: step 1 ";
+    EXPECT_EQ(err().substr(0, expected.size()), expected);
+    EXPECT_EQ(err().find("notch: interrupted"), std::string::npos);
+#else
+    EXPECT_EQ(code, kExitInterrupted);
     EXPECT_EQ(err(), "> t: kill -INT $$\nnotch: interrupted\n");
 #endif
 }

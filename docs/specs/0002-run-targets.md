@@ -72,8 +72,8 @@ $ echo $?
 
 **Interrupt.** Ctrl-C reaches the running Step directly. notch waits for that
 Step to end and then runs nothing more. If the Step was ended by the interrupt
-(SIGINT on Unix, `STATUS_CONTROL_C_EXIT` on Windows), notch prints
-`notch: interrupted` and exits 130.
+(SIGINT on Unix, `STATUS_CONTROL_C_EXIT` on Windows; see Decisions for
+`sh.exe`), notch prints `notch: interrupted` and exits 130.
 
 **Bad command lines.** notch checks the command line before it loads the
 Project, and checks the Target names before anything runs:
@@ -233,6 +233,11 @@ No platform type (`pid_t`, `HANDLE`) appears in either header
 - **Exit 130 on interrupt**, the shell convention (128 + SIGINT). Only a Step
   ended *by* the interrupt counts. A Step that catches Ctrl-C and exits with
   a code of its own, even 130, is an ordinary failure (exit 1).
+- **Ctrl-C under `sh.exe` on Windows is a failure.** A Step that `sh.exe`
+  runs and that SIGINT kills, as Ctrl-C does, doesn't end with
+  `STATUS_CONTROL_C_EXIT`, so notch can't tell it was interrupted. It reports
+  the Step as failed and exits 1. Only `cmd.exe` Steps and native programs
+  that exit with `STATUS_CONTROL_C_EXIT` give `notch: interrupted` and exit 130.
 - **An unknown Target is a usage error (exit 2).** The Project file is fine;
   the argument is wrong. Every unknown name is reported before anything runs.
   No spelling hints.

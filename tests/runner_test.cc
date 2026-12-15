@@ -121,17 +121,21 @@ TEST_F(RunnerTest, AStepKilledByASignalFailsNamingTheSignal) {
 #endif
 }
 
-TEST_F(RunnerTest, AnInterruptedStepStopsTheRunAndReturns130) {
-#ifdef _WIN32
-    GTEST_SKIP() << "signals are Unix only";
-#else
+TEST_F(RunnerTest, AStepKilledBySigintStopsTheRun) {
     addTarget("a", {"kill -INT $$", "echo never >> order.txt"});
     addTarget("b", {"echo b >> order.txt"});
 
     const int code = runNamed({"a", "b"});
 
-    EXPECT_EQ(code, kExitInterrupted);
     EXPECT_FALSE(std::filesystem::exists(root_.path() / "order.txt"));
+#ifdef _WIN32
+    // sh.exe's SIGINT is not an interrupt to Windows (spec 0002, Decisions).
+    EXPECT_EQ(code, kExitTargetFailed);
+    const std::string expected = "> a: kill -INT $$\nnotch: target 'a' failed: step 1 ";
+    EXPECT_EQ(log_.str().substr(0, expected.size()), expected);
+    EXPECT_EQ(log_.str().find("notch: interrupted"), std::string::npos);
+#else
+    EXPECT_EQ(code, kExitInterrupted);
     EXPECT_EQ(log_.str(), "> a: kill -INT $$\nnotch: interrupted\n");
 #endif
 }
