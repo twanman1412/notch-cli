@@ -1,3 +1,5 @@
+#include "notch/process.h"
+
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -12,7 +14,6 @@
 #include <string_view>
 #include <vector>
 
-#include "notch/process.h"
 #include "notch/process_support.h"
 
 extern char **environ;
@@ -195,7 +196,9 @@ StepResult runStep(const Shell &shell, std::string_view step, const std::filesys
 
     const pid_t pid = fork();
     if (pid < 0) throw StepStartError("cannot start a process: " + errorText(errno));
-    if (pid == 0) execChild(folder.c_str(), argv.data(), envp.data(), write_end.get());
+    if (pid == 0) {
+        execChild(folder.c_str(), argv.data(), envp.data(), write_end.get());
+    }
 
     write_end.close();
 

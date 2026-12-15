@@ -32,7 +32,9 @@ class ScopedEnvVar {
 public:
     ScopedEnvVar(const std::string &name, const std::string &value)
         : name_(name) {
-        if (const char *old = getenv(name.c_str())) previous_ = old;
+        if (const char *old = getenv(name.c_str())) {
+            previous_ = old;
+        }
 
         setenv(name.c_str(), value.c_str(), 1);
     }
