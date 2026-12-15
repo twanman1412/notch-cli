@@ -278,8 +278,8 @@ Steps:
 - [x] A Step `pwd` (or `cd` under `cmd.exe`) in a Target with `cwd = "sub"` prints `<root>/sub`. Without `cwd` it prints the Project root, even when notch was started in a subfolder.
 - [x] With `env = { NOTCH_T = "x" }`, a Step that prints `$NOTCH_T` prints `x`. An inherited variable that is not in `env` reaches the Step unchanged. An inherited `NOTCH_T=y` is replaced by `x`.
 - [x] A Step can read from notch's stdin (`echo hi | notch run cat-target` prints `hi`).
-- [ ] A Step that uses sh syntax (`test -n "a" && echo ok`) works on Linux and macOS. On Windows it works when `sh.exe` is on the `PATH`.
-- [ ] On Windows with no `sh.exe` on the `PATH`, `findShell` returns `cmd.exe` and a Step `echo ok` prints `ok`.
+- [x] A Step that uses sh syntax (`test -n "a" && echo ok`) works on Linux and macOS. On Windows it works when `sh.exe` is on the `PATH`.
+- [x] On Windows with no `sh.exe` on the `PATH`, `findShell` returns `cmd.exe` and a Step `echo ok` prints `ok`.
 
 Failure and interrupt:
 

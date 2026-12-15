@@ -164,7 +164,7 @@ Integration needs every task.
       `test -n "a" && echo ok > out.txt` works; otherwise `GTEST_SKIP`.
 - **Verify:** the `build-test` job on `windows-latest` in CI (`make build && make test`).
   This code does not compile locally on Linux.
-- [ ] Done
+- [x] Done
 
 ### E. Runner
 
@@ -271,8 +271,8 @@ Integration needs every task.
   notch is single-threaded. A `waitpid` error other than `EINTR` also throws
   `StepStartError`. Error texts: `<cwd>: <strerror>` for `chdir`,
   `<program>: <strerror>` for `execve`.
-- **D:** merged but not yet verified, as it is compiled only on Windows CI.
-  Beyond the plan: `findShell` throws `std::runtime_error` if the system
+- **D:** verified by Windows CI on a03b23e, after the user's fixes 17913c6
+  (MSVC C4702, Windows skips) and a03b23e (CRLF in stderr). Beyond the plan: `findShell` throws `std::runtime_error` if the system
   folder cannot be read; `runStep` throws `std::runtime_error` if waiting or
   reading the exit code fails, and passes `nullptr` as the folder when `cwd`
   is empty; a missing `cwd` prefixes the error with `<cwd>: `. An extra test
