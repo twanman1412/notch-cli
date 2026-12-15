@@ -40,9 +40,10 @@ int unknownArgument(std::string_view argument, std::ostream &err) {
     return kExitUsage;
 }
 
-// Runs `notch project`: loads the Project from file, or by Discovery from the
-// current folder when file is std::nullopt, and prints it.
-int runProject(const std::optional<std::filesystem::path> &file, std::ostream &out, std::ostream &err) {
+// Loads the Project from file, or by Discovery from the current folder when
+// file is std::nullopt. On failure, prints the not-found error or the
+// Project file's diagnostics to err and returns std::nullopt.
+std::optional<Project> loadProjectFor(const std::optional<std::filesystem::path> &file, std::ostream &err) {
     std::filesystem::path project_file;
     if (file) {
         project_file = *file;
@@ -51,22 +52,29 @@ int runProject(const std::optional<std::filesystem::path> &file, std::ostream &o
         const std::optional<std::filesystem::path> found = findProjectFile(start);
         if (!found) {
             err << "notch: no notch.toml found in " << start.string() << " or its parents\n";
-            return kExitProject;
+            return std::nullopt;
         }
 
         project_file = *found;
     }
 
     try {
-        const Project project = loadProject(project_file);
-        printProject(project, out);
-        return kExitOk;
+        return loadProject(project_file);
     } catch (const ProjectError &error) {
         for (const Diagnostic &diagnostic : error.diagnostics()) {
             err << formatDiagnostic(diagnostic) << '\n';
         }
-        return kExitProject;
+        return std::nullopt;
     }
+}
+
+// Runs `notch project`: loads the Project and prints it.
+int runProject(const std::optional<std::filesystem::path> &file, std::ostream &out, std::ostream &err) {
+    const std::optional<Project> project = loadProjectFor(file, err);
+    if (!project) return kExitProject;
+
+    printProject(*project, out);
+    return kExitOk;
 }
 
 }  // namespace
