@@ -1,6 +1,6 @@
 # 0002. Run Targets
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-15
 
 ## Problem
@@ -163,7 +163,9 @@ std::vector<std::string> runOrder(const Project &project, std::span<const std::s
 // Runs every Target in runOrder(project, targets), each of its Steps in order
 // through shell, in project.root / target.cwd, with target.env merged into
 // notch's environment. Writes the echo and failure lines of spec 0002 to log.
-// Returns kExitOk, kExitTargetFailed or kExitInterrupted.
+// Returns kExitOk, kExitTargetFailed or kExitInterrupted. A Step that runStep
+// can't run is logged and returned as kExitTargetFailed, so nothing escapes
+// but std::bad_alloc.
 int runTargets(const Project &project, std::span<const std::string> targets,
                const Shell &shell, std::ostream &log);
 
@@ -175,7 +177,11 @@ int runTargets(const Project &project, std::span<const std::string> targets,
 ```cpp
 namespace notch {
 
-enum class ShellKind { kSh, kCmd };
+// Which command-line syntax a Shell takes: sh -c, or cmd.exe /d /s /c.
+enum class ShellKind {
+    kSh,
+    kCmd,
+};
 
 // The program that runs each Step.
 struct Shell {
@@ -184,17 +190,23 @@ struct Shell {
 };
 
 // Unix: /bin/sh. Windows: the first sh.exe on PATH, otherwise cmd.exe from
-// the Windows system folder.
+// the Windows system folder. Throws StepStartError on Windows when the system
+// folder can't be read; never throws on Unix.
 Shell findShell();
 
 // How a Step's process ended.
 struct StepResult {
-    enum class End { kExited, kSignaled, kInterrupted };
+    enum class End {
+        kExited,
+        kSignaled,
+        kInterrupted,
+    };
     End end;
     int code;  // exit code for kExited, signal number for kSignaled; 0 for kInterrupted
 };
 
-// Thrown by runStep when the process can't be started. what() is the reason.
+// Thrown by runStep when the process can't be started or waited for, and by
+// findShell when no Shell can be found. what() is the reason.
 class StepStartError : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
@@ -203,7 +215,8 @@ public:
 // Runs step through shell in cwd, with env merged over notch's own
 // environment, stdio inherited, and waits for it. While it waits, notch
 // ignores SIGINT and SIGQUIT (Unix) or Ctrl-C (Windows), and the Step
-// receives them.
+// receives them. Throws StepStartError when the process can't be started,
+// waited for or its exit code read.
 StepResult runStep(const Shell &shell, std::string_view step,
                    const std::filesystem::path &cwd,
                    const std::map<std::string, std::string> &env);
@@ -245,7 +258,14 @@ No platform type (`pid_t`, `HANDLE`) appears in either header
   output.
 - **Environment: inherit and override.** Nothing else is added. On Windows,
   where variable names ignore case, a Target `env` key replaces the inherited
-  variable whose name matches it ignoring case.
+  variable whose name matches it ignoring case. If several inherited names
+  match (`Path` and `PATH`), the override replaces them all and appears once.
+- **Any Step that can't be run is a failed Step.** A process that can't be
+  started, waited for, or whose exit code can't be read throws
+  `StepStartError`, which gives `cannot run step <n>: <reason>` and exit 1.
+  If no Shell can be found at all (Windows can't read its system folder),
+  `notch run` prints `notch: <reason>` and exits 1. An uncaught exception
+  would abort notch, which on Windows exits 3, as a Project file problem does.
 - **A missing `cwd` is a failure at run time**, not a load error. An earlier
   Target may create it (spec 0001).
 - **Notch's own process layer**, not a library or `std::system`
