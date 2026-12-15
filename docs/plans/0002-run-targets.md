@@ -55,7 +55,7 @@ Integration needs every task.
     placeholder that compiles and holds no tests.
 - **Verify:** `make build && make test` (the existing tests pass and nothing calls
   a stub); `make lint`.
-- [ ] Done
+- [x] Done
 
 ## Tasks
 
@@ -260,4 +260,6 @@ Integration needs every task.
 
 ## Deviations
 
-<Filled in during implementation.>
+- **Core:** `ShellKind` and `StepResult::End` are written one enumerator per line
+  with a trailing comma, not on one line as in the spec, so clang-format keeps
+  them stable. The names and values are unchanged.
