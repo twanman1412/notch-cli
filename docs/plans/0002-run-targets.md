@@ -74,7 +74,7 @@ Integration needs every task.
   `b, c → a` gives `a b c d`; `x y` and `y x`; `a a`; and `b a` with `b → a`
   gives `a b`.
 - **Verify:** `make build && ctest --test-dir build/debug -R RunOrder`
-- [ ] Done
+- [x] Done
 
 ### B. Process support
 
@@ -98,7 +98,7 @@ Integration needs every task.
     the override's spelling; and case-sensitive replacement keeping both `Path`
     and `PATH`.
 - **Verify:** `make build && ctest --test-dir build/debug -R ProcessSupport`
-- [ ] Done
+- [x] Done
 
 ### C. POSIX process layer
 
@@ -263,3 +263,6 @@ Integration needs every task.
 - **Core:** `ShellKind` and `StepResult::End` are written one enumerator per line
   with a trailing comma, not on one line as in the spec, so clang-format keeps
   them stable. The names and values are unchanged.
+- **B:** with `ignore_case`, an override replaces every base entry that matches
+  it (e.g. both `Path` and `PATH`) and appears once, where the first match was.
+  The spec does not say; record it in its Decisions.
