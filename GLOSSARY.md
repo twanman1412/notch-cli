@@ -47,6 +47,26 @@ Project root.
 - **In code:** `Project::root` in `src/notch/project.h`
 - **See also:** [Project file](#project-file)
 
+## Run order
+
+The sequence of Targets that one `notch run` runs. Each named Target comes
+after its Dependencies, which come depth-first in `depends_on` order. The named
+Targets come in the order given on the command line, and every Target appears
+at most once.
+
+- **Avoid:** schedule, plan (a plan is a build document), pipeline
+- **In code:** `runOrder` in `src/notch/runner.h`
+- **See also:** [Dependency](#dependency), [Target](#target)
+
+## Shell
+
+The program that runs each Step: `/bin/sh -c <step>` on Unix. On Windows it is
+`sh.exe -c <step>` when `sh.exe` is on the `PATH`, and `cmd.exe /d /s /c` otherwise.
+
+- **Avoid:** interpreter, terminal
+- **In code:** `Shell`, `findShell` in `src/notch/process.h`
+- **See also:** [Step](#step)
+
 ## Step
 
 One shell command line that a Target runs. A Target's `command` key holds one
