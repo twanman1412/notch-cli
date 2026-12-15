@@ -253,41 +253,41 @@ No platform type (`pid_t`, `HANDLE`) appears in either header
 
 Command line:
 
-- [ ] `notch run` with no Target names prints `notch: run needs at least one target` and usage on stderr, and exits 2, even when no `notch.toml` can be found.
-- [ ] `notch run -x` prints `notch: run takes only target names, got '-x'` and usage, and exits 2.
-- [ ] `notch run build` with no `notch.toml` found prints the spec 0001 not-found error and exits 3. With an invalid `notch.toml` it prints the diagnostics and exits 3.
-- [ ] `notch run nope` prints `notch: unknown target 'nope'` and exits 2.
-- [ ] `notch run nope build nope other` prints one line for `nope` and one for `other`, in that order, runs nothing (no `>` line, no Step side effect), and exits 2.
-- [ ] `notch -f other/notch.toml run a` runs Target `a` of that file, in that file's folder.
-- [ ] `notch --help` lists the `run` subcommand.
+- [x] `notch run` with no Target names prints `notch: run needs at least one target` and usage on stderr, and exits 2, even when no `notch.toml` can be found.
+- [x] `notch run -x` prints `notch: run takes only target names, got '-x'` and usage, and exits 2.
+- [x] `notch run build` with no `notch.toml` found prints the spec 0001 not-found error and exits 3. With an invalid `notch.toml` it prints the diagnostics and exits 3.
+- [x] `notch run nope` prints `notch: unknown target 'nope'` and exits 2.
+- [x] `notch run nope build nope other` prints one line for `nope` and one for `other`, in that order, runs nothing (no `>` line, no Step side effect), and exits 2.
+- [x] `notch -f other/notch.toml run a` runs Target `a` of that file, in that file's folder.
+- [x] `notch --help` lists the `run` subcommand.
 
 Run order:
 
-- [ ] A Target with no Dependencies and one Step runs that Step once and exits 0.
-- [ ] A Target with Steps `["echo 1", "echo 2"]` prints `1` then `2` on stdout.
-- [ ] With `c` depending on `["a", "b"]`, `notch run c` runs `a`, `b`, `c` in that order.
-- [ ] With `d` depending on `["b", "c"]`, and both `b` and `c` depending on `a`, `notch run d` runs `a` exactly once: `a`, `b`, `c`, `d`.
-- [ ] `notch run x y` runs `x` before `y`. `notch run y x` runs `y` before `x`.
-- [ ] `notch run a a` runs `a` once.
-- [ ] `notch run b a`, with `b` depending on `a`, runs `a`, `b`: `a` doesn't run again.
-- [ ] `runOrder` returns the orders above without running anything.
+- [x] A Target with no Dependencies and one Step runs that Step once and exits 0.
+- [x] A Target with Steps `["echo 1", "echo 2"]` prints `1` then `2` on stdout.
+- [x] With `c` depending on `["a", "b"]`, `notch run c` runs `a`, `b`, `c` in that order.
+- [x] With `d` depending on `["b", "c"]`, and both `b` and `c` depending on `a`, `notch run d` runs `a` exactly once: `a`, `b`, `c`, `d`.
+- [x] `notch run x y` runs `x` before `y`. `notch run y x` runs `y` before `x`.
+- [x] `notch run a a` runs `a` once.
+- [x] `notch run b a`, with `b` depending on `a`, runs `a`, `b`: `a` doesn't run again.
+- [x] `runOrder` returns the orders above without running anything.
 
 Steps:
 
-- [ ] Before each Step, stderr gets `> <target>: <step>` exactly, and stdout gets none of notch's own lines.
-- [ ] A Step `pwd` (or `cd` under `cmd.exe`) in a Target with `cwd = "sub"` prints `<root>/sub`. Without `cwd` it prints the Project root, even when notch was started in a subfolder.
-- [ ] With `env = { NOTCH_T = "x" }`, a Step that prints `$NOTCH_T` prints `x`. An inherited variable that is not in `env` reaches the Step unchanged. An inherited `NOTCH_T=y` is replaced by `x`.
-- [ ] A Step can read from notch's stdin (`echo hi | notch run cat-target` prints `hi`).
+- [x] Before each Step, stderr gets `> <target>: <step>` exactly, and stdout gets none of notch's own lines.
+- [x] A Step `pwd` (or `cd` under `cmd.exe`) in a Target with `cwd = "sub"` prints `<root>/sub`. Without `cwd` it prints the Project root, even when notch was started in a subfolder.
+- [x] With `env = { NOTCH_T = "x" }`, a Step that prints `$NOTCH_T` prints `x`. An inherited variable that is not in `env` reaches the Step unchanged. An inherited `NOTCH_T=y` is replaced by `x`.
+- [x] A Step can read from notch's stdin (`echo hi | notch run cat-target` prints `hi`).
 - [ ] A Step that uses sh syntax (`test -n "a" && echo ok`) works on Linux and macOS. On Windows it works when `sh.exe` is on the `PATH`.
 - [ ] On Windows with no `sh.exe` on the `PATH`, `findShell` returns `cmd.exe` and a Step `echo ok` prints `ok`.
 
 Failure and interrupt:
 
-- [ ] With Steps `["exit 3", "echo never"]`, `notch run t` prints `notch: target 't' failed: step 1 exited with 3`, never prints `never`, and exits 1.
-- [ ] When a Dependency fails, the dependant Target and every later Target in the Run order don't run.
-- [ ] A Target whose `cwd` folder doesn't exist fails with `notch: target '<t>' failed: cannot run step 1: …` and exits 1. Earlier Targets have already run.
-- [ ] A Target whose `cwd` folder is created by a Dependency's Step runs in it successfully.
-- [ ] On Unix, a Step `kill -TERM $$` makes notch print `… step 1 was killed by signal 15` and exit 1.
-- [ ] On Unix, a Step `kill -INT $$` makes notch print `notch: interrupted`, run nothing further, and exit 130.
-- [ ] A Step that exits 130 by itself (`exit 130`) is reported as `step 1 exited with 130`, and notch exits 1.
-- [ ] Every Step succeeding exits 0, and stderr holds only the `>` lines.
+- [x] With Steps `["exit 3", "echo never"]`, `notch run t` prints `notch: target 't' failed: step 1 exited with 3`, never prints `never`, and exits 1.
+- [x] When a Dependency fails, the dependant Target and every later Target in the Run order don't run.
+- [x] A Target whose `cwd` folder doesn't exist fails with `notch: target '<t>' failed: cannot run step 1: …` and exits 1. Earlier Targets have already run.
+- [x] A Target whose `cwd` folder is created by a Dependency's Step runs in it successfully.
+- [x] On Unix, a Step `kill -TERM $$` makes notch print `… step 1 was killed by signal 15` and exit 1.
+- [x] On Unix, a Step `kill -INT $$` makes notch print `notch: interrupted`, run nothing further, and exit 130.
+- [x] A Step that exits 130 by itself (`exit 130`) is reported as `step 1 exited with 130`, and notch exits 1.
+- [x] Every Step succeeding exits 0, and stderr holds only the `>` lines.
