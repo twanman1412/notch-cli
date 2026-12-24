@@ -61,7 +61,22 @@ case ${1:-} in
 esac
 FAKE
 
-chmod +x "$work/fakes/curl" "$work/fakes/uname"
+# Git for Windows has no unzip.
+cat > "$work/fakes/unzip" <<'FAKE'
+#!/usr/bin/env bash
+echo 'unzip: command not found' >&2
+exit 127
+FAKE
+
+# Windows' own tar, which unpacks zip files too: tar.exe -xf <archive> -C <folder>
+mkdir -p "$work/windows/System32"
+cat > "$work/windows/System32/tar.exe" <<'FAKE'
+#!/usr/bin/env bash
+[[ $# == 4 && $1 == -xf && $3 == -C ]] || exit 1
+cd "$4" && cmake -E tar xf "$2"
+FAKE
+
+chmod +x "$work/fakes/"* "$work/windows/System32/tar.exe"
 
 # --- Helpers -----------------------------------------------------------------
 
@@ -81,7 +96,7 @@ set_up() {
 
     unset NOTCH_VERSION NOTCH_INSTALL_DIR FAKE_OFFLINE
     export HOME=$1/home TMPDIR=$1/tmp FAKE_GITHUB=$1/github
-    export FAKE_OS=Linux FAKE_ARCH=x86_64
+    export FAKE_OS=Linux FAKE_ARCH=x86_64 SYSTEMROOT=$work/windows
     export PATH="$work/fakes:$PATH"
     bin=$HOME/.local/bin
 }
@@ -424,9 +439,7 @@ test_a_notch_that_cannot_be_replaced_is_reported() {
 passed=0
 failed=0
 for test in $(declare -F | sed -n 's/^declare -f \(test_.*\)$/\1/p'); do
-    # The braces matter: in the shell, && and || have the same precedence.
-    if { [[ $test == *shasum* ]] && ! command -v shasum > /dev/null; } ||
-        { [[ $test == *zip* ]] && ! command -v unzip > /dev/null; }; then
+    if [[ $test == *shasum* ]] && ! command -v shasum > /dev/null; then
         echo "skip $test"
         continue
     fi

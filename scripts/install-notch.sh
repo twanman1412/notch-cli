@@ -82,7 +82,9 @@ expected=$(cut -d ' ' -f 1 "$temp_dir/$archive.sha256")
 [[ -n $actual && $actual == "$expected" ]] || fail "checksum mismatch for $archive"
 
 if [[ $extension == zip ]]; then
-    unzip -q "$temp_dir/$archive" -d "$temp_dir" > /dev/null 2>&1 || fail "cannot unpack $archive"
+    # Git for Windows has no unzip, and its tar can't read zip files. Windows' own can.
+    "${SYSTEMROOT:-C:/Windows}/System32/tar.exe" -xf "$temp_dir/$archive" -C "$temp_dir" > /dev/null 2>&1 ||
+        fail "cannot unpack $archive"
 else
     tar -xzf "$temp_dir/$archive" -C "$temp_dir" 2> /dev/null || fail "cannot unpack $archive"
 fi
