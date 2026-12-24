@@ -157,6 +157,12 @@ above, and `AGENTS.md` and `README.md` describe it.
   page is UTF-8, the Step usually fails with `invalid UTF-8`.
 - **Bootstrapping.** The installed notch passes arguments only once a release has
   this feature. Until then, use `./build/debug/notch run dev -- <arg>...`.
+- **Trailing whitespace** is spaces, tabs, line feeds, carriage returns, vertical
+  tabs and form feeds, the same set that makes a Step blank in spec 0001.
+- **One message for check 2.** It mentions `--` even when the command line has
+  none, since that is how to pass an option on.
+- **Check 7 prints the argument as it is**, line breaks included, and no usage: the
+  command line is well formed, but this Shell can't pass it on.
 
 ## Acceptance criteria
 
