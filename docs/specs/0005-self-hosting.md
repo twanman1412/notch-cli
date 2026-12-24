@@ -1,6 +1,6 @@
 # 0005. Self-hosting
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-24
 
 ## Problem
@@ -246,7 +246,7 @@ CI
 
 - [x] `lint` and `build-test` pass on every platform, and their logs show the
       Targets being run by notch.
-- [ ] With the repository variable `NOTCH_VERSION` set to `0.0.1`, CI installs
+- [x] With the repository variable `NOTCH_VERSION` set to `0.0.1`, CI installs
       0.0.1.
 
 Release
