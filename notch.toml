@@ -1,6 +1,6 @@
 [project]
 name = "notch"
-version = "0.0.1"
+version = "0.1.0"
 description = "Project-agnostic project manager: run targets and version automatically from Conventional Commits"
 
 [targets.build]
