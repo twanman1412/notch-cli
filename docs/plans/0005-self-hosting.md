@@ -260,3 +260,7 @@ release comes with the next `feat`, `fix` or `perf`.
   can't be used. It isn't in the spec yet, and no test covers it.
 - **A, a temporary folder instead of a temporary file** in the install folder, so
   that the new notch is called `notch.exe` on Windows when it is tried.
+- **A, Windows unpacks with `System32/tar.exe`** instead of `unzip`, which GitHub's
+  Windows runner doesn't have. Found and fixed during integration.
+- **Integration didn't repeat D's rehearsal** of the `release-pr` script, because a
+  permission check denied it. The workflow hasn't changed since D ran it.
