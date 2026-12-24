@@ -155,6 +155,10 @@ above, and `AGENTS.md` and `README.md` describe it.
 - **Known limitation: non-ASCII arguments on Windows.** notch reads its command
   line in the system code page but starts Steps from UTF-8, so unless that code
   page is UTF-8, the Step usually fails with `invalid UTF-8`.
+- **Known limitation: a Step that ends in a backslash.** `sh` reads the backslash
+  and the space notch adds as an escaped space, so the first argument arrives with
+  a space in front. Such a Step is almost always a mistake, so notch doesn't check
+  for it.
 - **Bootstrapping.** The installed notch passes arguments only once a release has
   this feature. Until then, use `./build/debug/notch run dev -- <arg>...`.
 - **Trailing whitespace** is spaces, tabs, line feeds, carriage returns, vertical
