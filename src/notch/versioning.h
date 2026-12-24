@@ -71,6 +71,10 @@ std::string nextVersion(std::string_view version, Bump bump);
 // exactly as given.
 std::string versionTag(std::string_view version);
 
+// The release commit's message for version: "chore(release): v" + version,
+// with version kept exactly as given. One line, without a final newline.
+std::string releaseCommitMessage(std::string_view version);
+
 // The Changelog section for version, starting with
 // "## <version> (<date>)\n\n". date is written as given, as YYYY-MM-DD.
 // commits come newest first, and entries keep that order.
