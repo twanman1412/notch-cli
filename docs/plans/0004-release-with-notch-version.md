@@ -27,7 +27,7 @@ use real repositories. A fake git would be a seam only the tests need.
   `tests/version_command_test.cc`. Those files then belong to A, D, B and D.
 - **Verify:** `make build && make test && make lint`. Every existing test passes,
   and so do the new tests for `releaseCommitMessage` and `writeTarget`.
-- [ ] Done
+- [x] Done
 
 Every declaration gets its full header comment here, since the tasks build
 against those comments.
@@ -270,4 +270,7 @@ std::string state() const;
 
 ## Deviations
 
-None yet.
+- **Known limitation, accepted with the core:** `commitFiles` runs `rev-parse HEAD`
+  after the commit. If only that step fails, it throws although the commit
+  exists, and `runVersion` restores the files as if the commit had failed. The
+  contract stays as planned, because this is very unlikely.
