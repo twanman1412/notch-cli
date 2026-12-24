@@ -134,7 +134,7 @@ are executable.
 - **Verify:** `bash tests/install_notch_test.sh`. Then for real, with
   `NOTCH_INSTALL_DIR` in a temporary folder: without `NOTCH_VERSION`, with `0.0.1`,
   with `999.0.0`, and with `https_proxy=http://127.0.0.1:9`.
-- [ ] Done
+- [x] Done
 
 ### B. The Makefile only sets up
 
@@ -152,7 +152,7 @@ are executable.
   `make` and `make dev-setup` print the same and exit 0; each warning appears when
   its cause is there and not otherwise; with the core's failing stub, make fails
   and `core.hooksPath` is set.
-- [ ] Done
+- [x] Done
 
 ### C. CI runs the Targets with notch
 
@@ -175,7 +175,7 @@ are executable.
   `notch run lint`. `build-test` keeps `lukka/get-cmake` and runs `notch run test`.
   Job names, the matrix, triggers and permissions don't change.
 - **Verify:** `actionlint .github/workflows/ci.yml`
-- [ ] Done
+- [x] Done
 
 ### D. The release flow runs on notch
 
@@ -206,7 +206,7 @@ are executable.
   a scratch clone with a local bare remote and a fake `notch` that exits 0, 4 and 5:
   only 0 changes the remote, with a commit of just the two files. With the released
   0.0.1 and an extra `feat` commit, the pull request body is the new section.
-- [ ] Done
+- [x] Done
 
 ### E. Docs and hooks describe the new way
 
@@ -228,7 +228,7 @@ are executable.
     suggests `notch run format`. Behaviour doesn't change.
 - **Verify:** `git grep -niE '\b(nx|npm|npx)\b|nx_|node\.?js|node_modules|setup-node|package(-lock)?\.json'`
   on the owned files finds nothing. Every command in `README.md` runs.
-- [ ] Done
+- [x] Done
 
 ## Integration
 
@@ -253,4 +253,10 @@ release comes with the next `feat`, `fix` or `perf`.
 
 ## Deviations
 
-None yet.
+- **D, `tag` can be rerun.** It reuses a Version tag that already marks the merge
+  commit, fails when the tag marks another commit, and creates the draft only when
+  the tag has no release yet.
+- **A, one more failure reason:** `cannot create a temporary folder`, when `TMPDIR`
+  can't be used. It isn't in the spec yet, and no test covers it.
+- **A, a temporary folder instead of a temporary file** in the install folder, so
+  that the new notch is called `notch.exe` on Windows when it is tried.
