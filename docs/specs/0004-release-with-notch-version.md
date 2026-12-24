@@ -221,75 +221,75 @@ Names and meaning. The plan freezes exact signatures.
 
 Command line
 
-- [ ] `notch --help` lists `version [--dry-run] [--release]`.
-- [ ] `notch version extra`, `notch version --release --release` and
+- [x] `notch --help` lists `version [--dry-run] [--release]`.
+- [x] `notch version extra`, `notch version --release --release` and
       `notch version --dry-run --dry-run` print the
       `version takes only --dry-run and --release` message and usage, and exit 2.
-- [ ] `--release --dry-run` and `--dry-run --release` give the same output.
-- [ ] Without `--release`, `notch version` creates no commit or tag, and works
+- [x] `--release --dry-run` and `--dry-run --release` give the same output.
+- [x] Without `--release`, `notch version` creates no commit or tag, and works
       on a detached `HEAD` and with uncommitted changes, as before.
 
 Release
 
-- [ ] At `0.1.0` with tag `v0.1.0` and then `feat: a`, `--release` prints the
+- [x] At `0.1.0` with tag `v0.1.0` and then `feat: a`, `--release` prints the
       `0.1.0 -> 0.2.0`, `committed` and `tagged` lines, and exits 0.
-- [ ] `HEAD` is then one new commit on the same branch, with message
+- [x] `HEAD` is then one new commit on the same branch, with message
       `chore(release): v0.2.0`, that changes only `notch.toml` and
       `CHANGELOG.md`. The printed hash is its first 7 characters.
-- [ ] `v0.2.0` is an annotated tag on that commit, with message `v0.2.0`.
-- [ ] `git status` then shows no changes to tracked files.
-- [ ] Running `--release` again right away exits 4 with
+- [x] `v0.2.0` is an annotated tag on that commit, with message `v0.2.0`.
+- [x] `git status` then shows no changes to tracked files.
+- [x] Running `--release` again right away exits 4 with
       `no releasable commits since v0.2.0`. After a later `fix: b`, it releases
       `0.2.1`, whose Changelog section lists only `fix: b`.
-- [ ] With no Version tag and no `CHANGELOG.md`, the first Release works, and
+- [x] With no Version tag and no `CHANGELOG.md`, the first Release works, and
       the commit adds `CHANGELOG.md`.
-- [ ] With `notch.toml` in `app/`, the commit holds `app/notch.toml` and
+- [x] With `notch.toml` in `app/`, the commit holds `app/notch.toml` and
       `app/CHANGELOG.md`.
-- [ ] With `--file other.toml`, the commit holds `other.toml`.
-- [ ] With `CHANGELOG.md` a symlink to `docs/log.md`, the commit holds
+- [x] With `--file other.toml`, the commit holds `other.toml`.
+- [x] With `CHANGELOG.md` a symlink to `docs/log.md`, the commit holds
       `docs/log.md`, and the link stays.
 
 Release checks
 
-- [ ] In a clone made with `--depth 1`, it prints
+- [x] In a clone made with `--depth 1`, it prints
       `cannot release: this is a shallow clone; fetch the full history and tags first`
       and exits 7. After `git fetch --unshallow --tags`, it releases. Plain
       `notch version` still works in the shallow clone.
-- [ ] On a detached `HEAD`, it prints `cannot release: HEAD is not on a branch`
+- [x] On a detached `HEAD`, it prints `cannot release: HEAD is not on a branch`
       and exits 7.
-- [ ] With an unstaged change, a staged change or a deleted tracked file, it
+- [x] With an unstaged change, a staged change or a deleted tracked file, it
       prints `cannot release: tracked files have uncommitted changes` and
       exits 7. The same goes for a change outside the Project root.
-- [ ] With only an untracked file, it releases, and that file stays untracked.
-- [ ] When `v0.2.0` exists, on a commit or on a tree, it prints
+- [x] With only an untracked file, it releases, and that file stays untracked.
+- [x] When `v0.2.0` exists, on a commit or on a tree, it prints
       `cannot release: tag v0.2.0 already exists` and exits 7.
-- [ ] After each refusal, `HEAD`, the tags, the index and both files are
+- [x] After each refusal, `HEAD`, the tags, the index and both files are
       unchanged.
-- [ ] With nothing to release, it exits 4 and creates no commit or tag.
+- [x] With nothing to release, it exits 4 and creates no commit or tag.
 
 Dry run
 
-- [ ] `--release --dry-run` prints the output of `--dry-run`, then
+- [x] `--release --dry-run` prints the output of `--dry-run`, then
       `would commit chore(release): v0.2.0` and `would tag v0.2.0`, and exits 0.
       `HEAD`, the tags, the index and both files are unchanged.
-- [ ] It exits 7 with the same message as a real run for a shallow clone, a
+- [x] It exits 7 with the same message as a real run for a shallow clone, a
       detached `HEAD`, uncommitted changes and an existing tag, and prints no preview.
 
 Failures
 
-- [ ] With a `pre-commit` hook that prints two lines to stderr and exits 1, it
+- [x] With a `pre-commit` hook that prints two lines to stderr and exits 1, it
       prints both lines, then `notch: git commit failed: exit code 1`, and exits 5.
       `HEAD`, the tags, the index and both files are as before.
-- [ ] The same failure with no `CHANGELOG.md` beforehand leaves none behind,
+- [x] The same failure with no `CHANGELOG.md` beforehand leaves none behind,
       in the work tree or in the index.
-- [ ] After the hook is removed, the same command releases.
-- [ ] When creating the tag fails (`tag.gpgSign` on, with a signing program that
+- [x] After the hook is removed, the same command releases.
+- [x] When creating the tag fails (`tag.gpgSign` on, with a signing program that
       fails), the release commit stays, there is no tag, both files hold the new
       Version, and it exits 5. Once signing works, the printed `git tag` command
       creates the tag.
-- [ ] When writing `notch.toml` fails after `CHANGELOG.md` was written (through
+- [x] When writing `notch.toml` fails after `CHANGELOG.md` was written (through
       the file-writing seam), `CHANGELOG.md` is restored, no commit is made, and
       it exits 6.
-- [ ] When restoring a file fails (through the same seam), it prints
+- [x] When restoring a file fails (through the same seam), it prints
       `notch: cannot restore <path>: <reason>`, still restores the other file,
       and keeps the original exit code.
