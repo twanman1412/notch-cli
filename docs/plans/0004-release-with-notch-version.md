@@ -2,7 +2,7 @@
 
 - **Spec:** [0004](../specs/0004-release-with-notch-version.md)
 - **Branch:** `feat/version-release`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
@@ -142,7 +142,8 @@ std::string state() const;
   - `isShallowClone`: `rev-parse --is-shallow-repository` prints `true`.
   - `headIsOnBranch`: `symbolic-ref --quiet HEAD` exits 0, or 1 when detached.
   - `hasUncommittedChanges`: `--no-optional-locks status --porcelain -z
-    --untracked-files=no --ignore-submodules=untracked` prints anything.
+    --untracked-files=no` prints anything. Submodules get no option and no test:
+    the spec leaves them to git.
   - `tagExists`: `show-ref --verify --quiet refs/tags/<tag>` exits 0, or 1 when
     missing. Any other exit code of these four is a `GitError` with git's first
     stderr line, as the existing functions do.
@@ -161,8 +162,7 @@ std::string state() const;
   byte for byte. When git can't be started, `what()` holds the reason.
 
   Test at least: a subfolder as root; staged, unstaged and deleted files, and a
-  change outside root; only untracked files; a submodule with an untracked file
-  and with a changed one; a tag on a commit, on a tree and missing, and a branch
+  change outside root; only untracked files; a tag on a commit, on a tree and missing, and a branch
   with the tag's name; committing tracked, untracked and ignored files, and a
   file called `[x]*`; that another untracked file stays out of the commit; a
   `pre-commit` hook that writes two lines and fails; restoring a tracked, a new

@@ -200,10 +200,12 @@ Names and meaning. The plan freezes exact signatures.
 - **Interpretation:** a release check that git itself can't answer is a git
   failure, not a refusal: it exits 5 with the message of spec 0003.
 - **Interpretation:** "uncommitted changes" is what `git status` reports for
-  tracked files. A submodule counts as changed when it has another commit checked
-  out or its own tracked files have changes, but not for untracked files in it,
-  whatever the user's `ignore` settings say. Files marked `assume-unchanged` or
-  `skip-worktree` stay hidden, as in `git status`.
+  tracked files. Files marked `assume-unchanged` or `skip-worktree` stay hidden,
+  as they do there.
+- **Known limitation: submodules are supported but not accounted for.**
+  `--release` works in a repository that has them, but notch has no handling or
+  tests for them. Whether a changed submodule blocks a Release is whatever
+  `git status` says under the user's configuration.
 - **Interpretation:** only what notch changed is restored. A file whose write
   failed is still as it was, so it isn't written again, and index entries are
   put back only once the commit step has started. A file outside the repository
