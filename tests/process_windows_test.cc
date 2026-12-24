@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -107,18 +108,22 @@ std::string toUtf8(const std::wstring &text) {
     return std::string(utf8.begin(), utf8.end());
 }
 
+// Frees the array that CommandLineToArgvW allocates.
+struct ArgumentsDeleter {
+    void operator()(wchar_t **arguments) const { LocalFree(arguments); }
+};
+
 // Writes each argument to stdout, followed by a NUL byte.
 void printArguments() {
     int count = 0;
-    wchar_t **const arguments = CommandLineToArgvW(GetCommandLineW(), &count);
+    const std::unique_ptr<wchar_t *[], ArgumentsDeleter> arguments(CommandLineToArgvW(GetCommandLineW(), &count));
     if (arguments == nullptr) {
         ExitProcess(91);
     }
 
     for (int i = 1; i < count; ++i) {
-        writeAll(STD_OUTPUT_HANDLE, toUtf8(arguments[i]) + '\0');
+        writeAll(STD_OUTPUT_HANDLE, toUtf8(arguments[static_cast<std::size_t>(i)]) + '\0');
     }
-    LocalFree(arguments);
 }
 
 // Writes what it reads from stdin to stdout, then "end".

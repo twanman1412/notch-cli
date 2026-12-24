@@ -17,7 +17,7 @@ using Env = std::map<std::string, std::string>;
 
 const Shell kSh{ShellKind::kSh, R"(C:\Git\bin\sh.exe)"};
 const Shell kCmd{ShellKind::kCmd, R"(C:\Windows\system32\cmd.exe)"};
-const std::filesystem::path kGit = R"(C:\Git\cmd\git.exe)";
+constexpr const char *kGit = R"(C:\Git\cmd\git.exe)";
 
 TEST(ProcessSupportTest, MergeWithoutOverridesKeepsTheBase) {
     const Entries base = {"HOME=/home/me", "PATH=/bin"};

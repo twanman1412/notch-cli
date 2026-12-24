@@ -12,7 +12,7 @@
 namespace notch {
 namespace {
 
-const std::string kHash = "a1b2c3d4e5f60718293a4b5c6d7e8f9001122334";
+constexpr const char *kHash = "a1b2c3d4e5f60718293a4b5c6d7e8f9001122334";
 
 std::optional<ConventionalCommit> parse(const std::string &message) {
     return parseConventionalCommit(Commit{kHash, message});

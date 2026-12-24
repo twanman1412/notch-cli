@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -129,17 +130,24 @@ public:
     ~ScopedEnvironmentVariable() { assign(name_, previous_); }
 
 private:
+#ifdef _WIN32
+    // Frees what _dupenv_s allocates.
+    struct FreeDeleter {
+        void operator()(char *memory) const { free(memory); }
+    };
+#endif
+
     // The value of name, or std::nullopt when it is not set.
     static std::optional<std::string> read(const std::string &name) {
 #ifdef _WIN32
-        char *value = nullptr;
+        char *buffer = nullptr;
         std::size_t size = 0;
-        if (_dupenv_s(&value, &size, name.c_str()) != 0) throw std::runtime_error("cannot read the environment variable " + name);
+        const bool failed = _dupenv_s(&buffer, &size, name.c_str()) != 0;
+        const std::unique_ptr<char, FreeDeleter> value(buffer);
+        if (failed) throw std::runtime_error("cannot read the environment variable " + name);
         if (value == nullptr) return std::nullopt;
 
-        std::string copy(value);
-        free(value);
-        return copy;
+        return std::string(value.get());
 #else
         const char *value = getenv(name.c_str());
         if (value == nullptr) return std::nullopt;
