@@ -53,6 +53,5 @@ to update notch. The Targets are declared in `notch.toml`:
 | `notch run package` | release build, archived in `dist/` with a checksum       |
 | `notch run clean`   | removes `build/` and `dist/`                             |
 
-`notch run dev -- <arg>...` builds notch and runs it with those arguments. Until a
-release has this feature, use `./build/debug/notch run dev -- <arg>...` after
-`notch run build`.
+`notch run dev -- <arg>...` builds notch and runs it with those arguments. This
+needs notch 0.1.0 or later; `make dev-setup` updates an older one.

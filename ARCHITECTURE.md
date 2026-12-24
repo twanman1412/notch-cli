@@ -16,17 +16,16 @@ header. Terms are defined in [`GLOSSARY.md`](GLOSSARY.md).
 | Set up a clone   | `make dev-setup`                                              |
 | Build            | `notch run build`                                             |
 | Test             | `notch run test`                                              |
-| Test in parallel | `./build/debug/notch run test -- -j 8`                        |
-| Some tests       | `./build/debug/notch run test -- -R <regex>`                  |
+| Test in parallel | `notch run test -- -j 8`                                      |
+| Some tests       | `notch run test -- -R <regex>`                                |
 | Lint / format    | `notch run lint` / `notch run format`                         |
-| Run your build   | `./build/debug/notch run dev -- <arg>...`                     |
+| Run your build   | `notch run dev -- <arg>...`                                   |
 | Package          | `notch run package`                                           |
 | Clean            | `notch run clean`                                             |
 | Without notch    | `cmake -S . -B build/plain && cmake --build build/plain`      |
 
 All were run on Linux; the Windows and macOS builds are _unverified_ here and
-covered by CI. Passing arguments after `--` needs a notch newer than 0.0.1, hence
-`./build/debug/notch`.
+covered by CI. Passing arguments after `--` needs notch 0.1.0 or later.
 
 ## Layout
 
