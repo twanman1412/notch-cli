@@ -320,105 +320,105 @@ Names and meaning. The plan freezes exact signatures.
 
 Command line
 
-- [ ] `notch --help` lists `version [--dry-run]`.
-- [ ] `notch version extra` and `notch version --dry-run --dry-run` print the
+- [x] `notch --help` lists `version [--dry-run]`.
+- [x] `notch version extra` and `notch version --dry-run --dry-run` print the
       `version takes only --dry-run` message and usage, and exit 2.
-- [ ] `notch version` with an invalid `notch.toml` prints its diagnostics and exits 3.
+- [x] `notch version` with an invalid `notch.toml` prints its diagnostics and exits 3.
 
 Repository
 
-- [ ] With no `git` on the `PATH`, it prints `notch: git not found on PATH` and exits 5.
-- [ ] In a folder outside any repository, it prints `... is not in a git repository` and exits 5.
-- [ ] In a repository with no commits, it prints `notch: the repository has no commits` and exits 5.
+- [x] With no `git` on the `PATH`, it prints `notch: git not found on PATH` and exits 5.
+- [x] In a folder outside any repository, it prints `... is not in a git repository` and exits 5.
+- [x] In a repository with no commits, it prints `notch: the repository has no commits` and exits 5.
 
 Commits and Bump
 
-- [ ] At Version `0.1.0` with tag `v0.1.0`, and since then `feat: a` and
+- [x] At Version `0.1.0` with tag `v0.1.0`, and since then `feat: a` and
       `fix: b`, it prints `0.1.0 -> 0.2.0`, and `notch.toml` holds `0.2.0`.
-- [ ] Commits from before `v0.1.0` don't count: `feat!: x` before the tag and
+- [x] Commits from before `v0.1.0` don't count: `feat!: x` before the tag and
       `fix: y` after it give `0.1.1`.
-- [ ] With no `v<Version>` tag, every commit counts. At `0.0.0`, `feat: a`
+- [x] With no `v<Version>` tag, every commit counts. At `0.0.0`, `feat: a`
       gives `0.1.0`.
-- [ ] A tag for another Version (`v0.0.9` while `notch.toml` says `0.1.0`)
+- [x] A tag for another Version (`v0.0.9` while `notch.toml` says `0.1.0`)
       is ignored, and every commit counts.
-- [ ] `fix: a` gives patch, `perf: a` patch, `feat: a` minor, `feat!: a` major,
+- [x] `fix: a` gives patch, `perf: a` patch, `feat: a` minor, `feat!: a` major,
       `refactor(x)!: a` major, and `fix: a` with footer `BREAKING CHANGE: b`
       major. `BREAKING-CHANGE: b` is major too. `breaking change: b` in the
       footer is not.
-- [ ] The highest level wins: `fix` + `feat` + `docs` gives minor.
-- [ ] `FEAT: a` and `Feat(Run): a` parse as `feat`.
-- [ ] At `0.4.2`, `feat!: a` gives `1.0.0`.
-- [ ] `1.0.0+build.5` + fix gives `1.0.1`. `9999999999999999999999.0.0` +
+- [x] The highest level wins: `fix` + `feat` + `docs` gives minor.
+- [x] `FEAT: a` and `Feat(Run): a` parse as `feat`.
+- [x] At `0.4.2`, `feat!: a` gives `1.0.0`.
+- [x] `1.0.0+build.5` + fix gives `1.0.1`. `9999999999999999999999.0.0` +
       fix gives `9999999999999999999999.0.1`.
-- [ ] Prerelease graduation: `1.0.0-rc.1` + fix → `1.0.0`; `1.0.0-rc.1` +
+- [x] Prerelease graduation: `1.0.0-rc.1` + fix → `1.0.0`; `1.0.0-rc.1` +
       major → `1.0.0`; `1.0.1-rc.1` + fix → `1.0.1`; `1.0.1-rc.1` + feat →
       `1.1.0`; `1.1.0-rc.1` + feat → `1.1.0`; `1.1.0-rc.1` + major → `2.0.0`.
-- [ ] In a repository whose `notch.toml` sits in `app/`, a `feat:` commit that
+- [x] In a repository whose `notch.toml` sits in `app/`, a `feat:` commit that
       only changes `lib/x` doesn't count, and a `fix:` that changes `app/y`
       does: the result is a patch.
-- [ ] After a merge commit, the merged branch's `feat:` counts even when the
+- [x] After a merge commit, the merged branch's `feat:` counts even when the
       other side had already made the same change. After a squash merge, only
       the squash commit counts.
 
 Nothing to release
 
-- [ ] With only `docs: a` and `chore: b` since `v0.1.0`, it prints
+- [x] With only `docs: a` and `chore: b` since `v0.1.0`, it prints
       `notch: no releasable commits since v0.1.0`, exits 4, and leaves both
       files byte-identical. A missing `CHANGELOG.md` is not created.
-- [ ] With no commits since the tag, it does the same.
-- [ ] With no tag and only non-releasable commits, the message ends in
+- [x] With no commits since the tag, it does the same.
+- [x] With no tag and only non-releasable commits, the message ends in
       `since the first commit`.
-- [ ] `--dry-run` with nothing to release exits 4 as well.
+- [x] `--dry-run` with nothing to release exits 4 as well.
 
 Parsing
 
-- [ ] `Merge branch 'x'`, `wip`, `feat:a` (no space), `feat: ` (empty
+- [x] `Merge branch 'x'`, `wip`, `feat:a` (no space), `feat: ` (empty
       subject), `feat(): a` (empty scope) and `fe-at: a` are skipped: they
       neither Bump nor appear in the Changelog.
-- [ ] `--dry-run` prints one `notch: skipping <hash7>: not a Conventional
+- [x] `--dry-run` prints one `notch: skipping <hash7>: not a Conventional
       Commit: <first line>` line on stderr for each skipped commit. Without
       `--dry-run`, no skipping lines are printed.
 
 Dry run
 
-- [ ] `--dry-run` prints `<old> -> <new>`, a blank line and the Changelog
+- [x] `--dry-run` prints `<old> -> <new>`, a blank line and the Changelog
       section on stdout, exits 0, and leaves both files byte-identical.
 
 Changelog
 
-- [ ] The section heading is `## <new Version> (<today, YYYY-MM-DD>)`.
-- [ ] Commits of types `feat`, `fix`, `docs`, `chore`, `zeta` and `alpha`
+- [x] The section heading is `## <new Version> (<today, YYYY-MM-DD>)`.
+- [x] Commits of types `feat`, `fix`, `docs`, `chore`, `zeta` and `alpha`
       give sections in the order Features, Bug fixes, Documentation, Chores,
       alpha, zeta. Empty sections are left out.
-- [ ] An entry with a scope reads `- **run:** subject (abc1234)`, and one
+- [x] An entry with a scope reads `- **run:** subject (abc1234)`, and one
       without reads `- subject (abc1234)`.
-- [ ] A breaking `feat!:` commit appears only under Breaking changes. Its
+- [x] A breaking `feat!:` commit appears only under Breaking changes. Its
       `BREAKING CHANGE:` note, spread over two lines, appears joined on the
       next line, indented two spaces.
-- [ ] A `Co-Authored-By: x` or `Refs #1` line directly below a `BREAKING CHANGE:`
+- [x] A `Co-Authored-By: x` or `Refs #1` line directly below a `BREAKING CHANGE:`
       note is not part of the note.
-- [ ] Within a section, newer commits come first.
-- [ ] With no `CHANGELOG.md`, the file is created starting with `# Changelog`,
+- [x] Within a section, newer commits come first.
+- [x] With no `CHANGELOG.md`, the file is created starting with `# Changelog`,
       a blank line, then the section.
-- [ ] With an existing `CHANGELOG.md` holding a title, an intro paragraph and
+- [x] With an existing `CHANGELOG.md` holding a title, an intro paragraph and
       `## 0.1.0`, the new section goes right before `## 0.1.0`, and every
       other byte is unchanged.
-- [ ] With an existing `CHANGELOG.md` that has no `## ` line, the section is
+- [x] With an existing `CHANGELOG.md` that has no `## ` line, the section is
       appended after a blank line.
 
 Rewriting `notch.toml`
 
-- [ ] Only the version token changes: a file with comments, odd spacing and
+- [x] Only the version token changes: a file with comments, odd spacing and
       `version = '0.1.0'` (a literal string) ends up with `version = "0.2.0"`,
       and every other byte is identical.
-- [ ] After `notch version`, `notch project` prints the new Version.
+- [x] After `notch version`, `notch project` prints the new Version.
 
 Write failures
 
-- [ ] With `CHANGELOG.md` a directory, it prints `notch: cannot write
+- [x] With `CHANGELOG.md` a directory, it prints `notch: cannot write
       <path>: <reason>`, exits 6, and `notch.toml` is unchanged. (A read-only
       file doesn't count, since rename replaces it.)
-- [ ] When writing `notch.toml` fails after `CHANGELOG.md` was written
+- [x] When writing `notch.toml` fails after `CHANGELOG.md` was written
       (through the file-writing seam the plan defines), it prints the
       cannot-write line for `notch.toml` and
       `notch: <CHANGELOG.md path> was already written`, and exits 6.
