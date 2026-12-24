@@ -172,26 +172,26 @@ above, and `AGENTS.md` and `README.md` describe it.
 
 Passing arguments (with a program that prints each argument it receives):
 
-- [ ] `notch run dev -- --version` in this repository runs `build`, then prints
+- [x] `notch run dev -- --version` in this repository runs `build`, then prints
       the built notch's Version, and exits 0.
-- [ ] One argument and several arguments arrive in order.
-- [ ] These arrive unchanged through `sh`: an empty argument, `a b`, `it's`, `"`,
+- [x] One argument and several arguments arrive in order.
+- [x] These arrive unchanged through `sh`: an empty argument, `a b`, `it's`, `"`,
       `$HOME`, `*`, `;`, `\`, a line break, `--help` and a second `--`.
-- [ ] In a Target with two Steps and a Dependency, only the last Step gets them.
-- [ ] A Step that ends in a line break gets the arguments on its own line.
-- [ ] The echo shows the Step with its arguments: `x --a=1` bare, `a b` as `'a b'`,
+- [x] In a Target with two Steps and a Dependency, only the last Step gets them.
+- [x] A Step that ends in a line break gets the arguments on its own line.
+- [x] The echo shows the Step with its arguments: `x --a=1` bare, `a b` as `'a b'`,
       `it's` as `'it'\''s'`, and an empty one as `''`.
-- [ ] A last Step that fails with arguments exits 1 with spec 0002's failure line.
+- [x] A last Step that fails with arguments exits 1 with spec 0002's failure line.
 
 Command line:
 
-- [ ] `run dev --` and `run a b --` behave exactly as without `--`.
-- [ ] `run`, `run --` and `run -- x` exit 2 with `run needs at least one target`.
-- [ ] `run a b -- x` and `run a a -- x` exit 2 with `got 2` and run nothing, even
+- [x] `run dev --` and `run a b --` behave exactly as without `--`.
+- [x] `run`, `run --` and `run -- x` exit 2 with `run needs at least one target`.
+- [x] `run a b -- x` and `run a a -- x` exit 2 with `got 2` and run nothing, even
       where there is no Project file.
-- [ ] `run dev --version` exits 2 with check 2's message.
-- [ ] `run nope -- x` exits 2 with `unknown target 'nope'`.
-- [ ] `notch --help` shows the new `run` usage.
+- [x] `run dev --version` exits 2 with check 2's message.
+- [x] `run nope -- x` exits 2 with `unknown target 'nope'`.
+- [x] `notch --help` shows the new `run` usage.
 
 `cmd.exe`:
 
