@@ -2,7 +2,7 @@
 
 - **Spec:** [0004](../specs/0004-release-with-notch-version.md)
 - **Branch:** `feat/version-release`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 
