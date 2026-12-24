@@ -33,7 +33,7 @@ real `git`. H needs the real modules for the same reason.
     `process_support.cc`. Each stub throws `std::logic_error("not implemented")`.
     New test files start with only their includes.
 - **Verify:** `make build && make test && make lint`: all stubs link and every existing test passes.
-- [ ] Done
+- [x] Done
 
 Every declaration gets a header comment, as `CODING_STANDARDS.md` asks. All
 are in `namespace notch`.
