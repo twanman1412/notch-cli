@@ -7,26 +7,15 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-version=$(node -p "require('./package.json').version")
+source scripts/platform.sh
 
-detect_target() {
-    local os arch
-    case "$(uname -s)" in
-        Linux) os=linux ;;
-        Darwin) os=macos ;;
-        MINGW* | MSYS* | CYGWIN*) os=windows ;;
-        *) os=$(uname -s | tr '[:upper:]' '[:lower:]') ;;
-    esac
-    case "$(uname -m)" in
-        x86_64 | amd64) arch=x86_64 ;;
-        aarch64 | arm64) arch=arm64 ;;
-        *) arch=$(uname -m) ;;
-    esac
-    echo "$os-$arch"
-}
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' notch.toml)
 
-target=${NOTCH_TARGET:-$(detect_target)}
+target=${NOTCH_TARGET:-$(detect_platform)}
 name="notch-v$version-$target"
+
+# Ninja everywhere except Windows, where CMake picks the newest Visual Studio.
+[[ ${OS:-} == Windows_NT ]] || export CMAKE_GENERATOR="${CMAKE_GENERATOR:-Ninja}"
 
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DNOTCH_BUILD_TESTS=OFF -DNOTCH_STATIC_RUNTIME=ON
 cmake --build build/release --config Release

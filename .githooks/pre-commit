@@ -6,6 +6,6 @@ files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.cc' '*.h')
 
 # shellcheck disable=SC2086 # word splitting is intended: one argument per file
 if ! clang-format --dry-run --Werror $files; then
-    echo "pre-commit: run 'make format' and stage the result." >&2
+    echo "pre-commit: run 'notch run format' and stage the result." >&2
     exit 1
 fi

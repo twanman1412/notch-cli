@@ -1,3 +1,17 @@
+## 0.1.0 (2026-12-24)
+
+### Features
+
+- pass arguments after -- to a target's last step (#7) (9245d0e)
+
+### Documentation
+
+- map the codebase in ARCHITECTURE.md (1d881bf)
+
+### Build
+
+- build, test and release notch with notch itself (#6) (15f02c4)
+
 ## 0.0.1 (2026-12-24)
 
 ### 🚀 Features

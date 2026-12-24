@@ -1,11 +1,17 @@
 cmake_minimum_required(VERSION 3.25)
 
-# package.json is the single source of the version: nx release bumps it.
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/package.json" NOTCH_PACKAGE_JSON)
-string(JSON NOTCH_VERSION GET "${NOTCH_PACKAGE_JSON}" version)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS package.json)
+# notch.toml is the only place the Version is written: notch version bumps it.
+# CMake has no TOML parser, so this looks for the one line version = "<Version>".
+set(NOTCH_VERSION_LINE "^version = \"(([0-9]+\\.[0-9]+\\.[0-9]+).*)\"$")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/notch.toml" NOTCH_VERSION_MATCH REGEX "${NOTCH_VERSION_LINE}" LIMIT_COUNT 1)
+if(NOT NOTCH_VERSION_MATCH MATCHES "${NOTCH_VERSION_LINE}")
+    message(FATAL_ERROR "notch.toml has no line of the form: version = \"<Version>\"")
+endif()
+set(NOTCH_VERSION "${CMAKE_MATCH_1}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS notch.toml)
 
-project(notch VERSION ${NOTCH_VERSION} LANGUAGES CXX)
+# project() takes only X.Y.Z; version.h gets the whole Version, prerelease included.
+project(notch VERSION ${CMAKE_MATCH_2} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -56,6 +62,7 @@ add_library(notch_core STATIC
     src/notch/process_support.cc
     src/notch/run_order.cc
     src/notch/runner.cc
+    src/notch/target_arguments.cc
     src/notch/version_command.cc
     src/notch/versioning.cc
 )

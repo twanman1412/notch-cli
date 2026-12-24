@@ -1,7 +1,8 @@
 name: Release pull request
 
-# Rebuilds release/next from develop with the next version and its changelog,
-# and opens or updates the pull request into master.
+# Rebuilds release/next from develop with the Version and Changelog that
+# `notch version` writes, and opens or updates the pull request into master.
+# When there is nothing to release, it changes nothing and succeeds.
 
 on:
   push:
@@ -15,9 +16,6 @@ concurrency:
   group: release-pr
   cancel-in-progress: true
 
-env:
-  NX_NO_CLOUD: true
-
 jobs:
   release-pr:
     runs-on: ubuntu-latest
@@ -26,11 +24,13 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_TOKEN }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - name: Install notch
+        env:
+          NOTCH_VERSION: ${{ vars.NOTCH_VERSION }}
+          NOTCH_INSTALL_DIR: ${{ runner.temp }}/notch
+        run: |
+          bash scripts/install-notch.sh
+          echo "$NOTCH_INSTALL_DIR" >> "$GITHUB_PATH"
 
       - name: Version and changelog
         id: release
@@ -39,25 +39,20 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B release/next
 
-          first_release=""
-          if ! git describe --tags --abbrev=0 --match 'v*' >/dev/null 2>&1; then
-            first_release="--first-release"
-          fi
-
-          before=$(node -p "require('./package.json').version")
-          npx nx release version $first_release --git-commit=false --git-tag=false --stage-changes=false
-          version=$(node -p "require('./package.json').version")
-
-          if [ "$version" = "$before" ]; then
-            echo "No releasable commits since the last release."
+          code=0
+          bump=$(notch version) || code=$?
+          if [ "$code" -eq 4 ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
+          elif [ "$code" -ne 0 ]; then
+            exit "$code"
           fi
+          echo "$bump"
+          version=${bump##* -> }
 
-          npx nx release changelog "$version" $first_release --git-commit=false --git-tag=false --git-push=false
           awk '/^## /{n++} n==1' CHANGELOG.md > "$RUNNER_TEMP/changelog.md"
 
-          git add -A
+          git add notch.toml CHANGELOG.md
           git commit -m "chore(release): v$version"
           git push --force origin release/next
 

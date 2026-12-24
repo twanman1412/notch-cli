@@ -13,7 +13,8 @@ constexpr int kExitOk = 0;
 // Exit code for `run` when a Step fails or cannot be started.
 constexpr int kExitTargetFailed = 1;
 
-// Exit code for a command line notch does not understand.
+// Exit code for a command line notch does not understand, a Target name the
+// Project lacks, or a Target argument the Shell can't pass on.
 constexpr int kExitUsage = 2;
 
 // Exit code for any Project file problem, including no Project file found.
@@ -46,10 +47,12 @@ constexpr int kExitInterrupted = 130;
 // out and diagnostics to err. A subcommand that needs the Project loads the
 // file named by --file, or finds one by Discovery from
 // std::filesystem::current_path(). Returns the process exit code: kExitOk on
-// success, kExitUsage for a command line notch does not understand or a
-// Target name the Project lacks, and kExitProject when the Project file is
-// missing, unreadable or invalid. The run subcommand runs Targets and their
-// Dependencies, writing its echo and failure lines to err, and returns
+// success, kExitUsage for a command line notch does not understand, a Target
+// name the Project lacks or a Target argument the Shell can't pass on, and
+// kExitProject when the Project file is missing, unreadable or invalid. The
+// run subcommand runs Targets and their Dependencies, passing the arguments
+// after the first `--` to the last Step of the one Target named before it. It
+// writes its echo and failure lines to err, and returns
 // kExitTargetFailed when a Step fails or cannot be started, and
 // kExitInterrupted when a Step was ended by an interrupt. The version
 // subcommand works out the next Version and writes it with its Changelog

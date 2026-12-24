@@ -1,6 +1,7 @@
 // End-to-end tests of `notch run`: in process through run, and through the
 // notch binary, started by a Shell with its stdio redirected into files.
 
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -41,6 +42,34 @@ std::string readFile(const std::filesystem::path &file) {
 // A notch.toml for the demo Project with the given [targets.*] tables.
 std::string projectFile(std::string_view targets) {
     return "[project]\nname = \"demo\"\nversion = \"1.0.0\"\n" + std::string(targets);
+}
+
+// A Step for either Shell that records the arguments it gets in file, in the
+// folder it runs in. It holds double quotes, so write it in a TOML literal
+// string.
+std::string recordStep(std::string_view file) {
+    return "\"" + std::string(PRINT_ARGUMENTS_BINARY) + "\" " + std::string(file);
+}
+
+// The arguments that a recordStep wrote to file. Empty when it got none, and
+// also when file doesn't exist.
+std::vector<std::string> recordedArguments(const std::filesystem::path &file) {
+    const std::string content = readFile(file);
+
+    std::vector<std::string> arguments;
+    std::size_t start = 0;
+    while (start < content.size()) {
+        const std::size_t end = content.find('\0', start);
+        if (end == std::string::npos) {
+            ADD_FAILURE() << file << " doesn't end in a NUL byte";
+            break;
+        }
+
+        arguments.push_back(content.substr(start, end - start));
+        start = end + 1;
+    }
+
+    return arguments;
 }
 
 // Each test gets a Project folder in a TempDir. The binary tests run the
@@ -142,6 +171,144 @@ TEST_F(RunEndToEndTest, ASuccessfulRunWritesNothingToOutAndOnlyEchoLinesToErr) {
     EXPECT_EQ(result.out, "");
     EXPECT_EQ(result.err, "> a: echo a > a.txt\n> b: echo b > b.txt\n> b: echo c > c.txt\n");
 }
+
+// Target arguments through sh, in process
+
+TEST_F(RunEndToEndTest, TargetArgumentsReachTheStepInOrder) {
+    if (shellIsCmd()) GTEST_SKIP() << "tests the sh Shell";
+
+    writeProject("[targets.t]\ncommand = '" + recordStep("args.bin") + "'\n");
+    const ScopedCurrentPath current(dir_.path());
+
+    const Result one = runNotch({"run", "t", "--", "only"});
+
+    EXPECT_EQ(one.exit_code, kExitOk) << one.err;
+    EXPECT_EQ(recordedArguments(dir_.path() / "args.bin"), (std::vector<std::string>{"only"}));
+
+    const Result several = runNotch({"run", "t", "--", "c", "a", "b"});
+
+    EXPECT_EQ(several.exit_code, kExitOk) << several.err;
+    EXPECT_EQ(recordedArguments(dir_.path() / "args.bin"), (std::vector<std::string>{"c", "a", "b"}));
+}
+
+TEST_F(RunEndToEndTest, TargetArgumentsArriveUnchangedThroughSh) {
+    if (shellIsCmd()) GTEST_SKIP() << "tests the sh Shell";
+
+    writeProject("[targets.t]\ncommand = '" + recordStep("args.bin") + "'\n");
+    const ScopedCurrentPath current(dir_.path());
+    const std::vector<std::string> arguments = {"", "a b", "it's", "\"", "$HOME", "*", ";", "\\", "one\ntwo", "--help", "--"};
+    std::vector<std::string_view> command_line = {"run", "t", "--"};
+    command_line.insert(command_line.end(), arguments.begin(), arguments.end());
+
+    const Result result = runNotch(command_line);
+
+    EXPECT_EQ(result.exit_code, kExitOk) << result.err;
+    EXPECT_EQ(result.out, "");
+    EXPECT_EQ(recordedArguments(dir_.path() / "args.bin"), arguments);
+}
+
+TEST_F(RunEndToEndTest, OnlyTheNamedTargetsLastStepGetsTheArguments) {
+    if (shellIsCmd()) GTEST_SKIP() << "tests the sh Shell";
+
+    writeProject(
+            "[targets.dep]\ncommand = '" + recordStep("dep.bin") + "'\n" +
+            "[targets.t]\ncommand = ['" + recordStep("first.bin") + "', '" + recordStep("last.bin") + "']\n" +
+            "depends_on = [\"dep\"]\n");
+    const ScopedCurrentPath current(dir_.path());
+
+    const Result result = runNotch({"run", "t", "--", "a b", "c"});
+
+    EXPECT_EQ(result.exit_code, kExitOk) << result.err;
+    EXPECT_TRUE(std::filesystem::exists(dir_.path() / "dep.bin"));
+    EXPECT_EQ(recordedArguments(dir_.path() / "dep.bin"), std::vector<std::string>{});
+    EXPECT_TRUE(std::filesystem::exists(dir_.path() / "first.bin"));
+    EXPECT_EQ(recordedArguments(dir_.path() / "first.bin"), std::vector<std::string>{});
+    EXPECT_EQ(recordedArguments(dir_.path() / "last.bin"), (std::vector<std::string>{"a b", "c"}));
+}
+
+TEST_F(RunEndToEndTest, AStepEndingInALineBreakGetsTheArgumentsOnItsOwnLine) {
+    if (shellIsCmd()) GTEST_SKIP() << "tests the sh Shell";
+
+    writeProject("[targets.t]\ncommand = '''\n" + recordStep("args.bin") + "\n'''\n");
+    const ScopedCurrentPath current(dir_.path());
+
+    const Result result = runNotch({"run", "t", "--", "a b", "c"});
+
+    EXPECT_EQ(result.exit_code, kExitOk) << result.err;
+    EXPECT_EQ(result.err, "> t: " + recordStep("args.bin") + " 'a b' c\n");
+    EXPECT_EQ(recordedArguments(dir_.path() / "args.bin"), (std::vector<std::string>{"a b", "c"}));
+}
+
+TEST_F(RunEndToEndTest, TheEchoShowsTheArgumentsQuotedForSh) {
+    if (shellIsCmd()) GTEST_SKIP() << "tests the sh Shell";
+
+    writeProject("[targets.t]\ncommand = '" + recordStep("args.bin") + "'\n");
+    const ScopedCurrentPath current(dir_.path());
+
+    const std::string expected = "> t: " + recordStep("args.bin") + R"( --a=1 'a b' 'it'\''s' '')" + "\n";
+
+    const Result result = runNotch({"run", "t", "--", "--a=1", "a b", "it's", ""});
+
+    EXPECT_EQ(result.exit_code, kExitOk) << result.err;
+    EXPECT_EQ(result.err, expected);
+}
+
+TEST_F(RunEndToEndTest, ALastStepThatFailsWithArgumentsExits1WithTheFailureLine) {
+    if (shellIsCmd()) GTEST_SKIP() << "uses sh syntax";
+
+    writeProject("[targets.t]\ncommand = [\"echo first > first.txt\", \"test a =\"]\n");
+    const ScopedCurrentPath current(dir_.path());
+
+    const Result result = runNotch({"run", "t", "--", "b"});
+
+    EXPECT_EQ(result.exit_code, kExitTargetFailed);
+    EXPECT_EQ(result.err,
+              "> t: echo first > first.txt\n"
+              "> t: test a = b\n"
+              "notch: target 't' failed: step 2 exited with 1\n");
+}
+
+#ifdef _WIN32
+// Target arguments through cmd.exe, in process. An empty folder as the PATH
+// hides any sh.exe, so the Shell is cmd.exe.
+
+TEST_F(RunEndToEndTest, TargetArgumentsArriveUnchangedThroughCmd) {
+    writeProject("[targets.t]\ncommand = '" + recordStep("args.bin") + "'\n");
+    const ScopedEnvironmentVariable path("PATH", dir_.mkdir("empty").string());
+    const ScopedCurrentPath current(dir_.path());
+    ASSERT_TRUE(shellIsCmd());
+    const std::vector<std::string> arguments = {"a b", "a&b", R"(C:\my dir\)", ""};
+    std::vector<std::string_view> command_line = {"run", "t", "--"};
+    command_line.insert(command_line.end(), arguments.begin(), arguments.end());
+
+    const Result result = runNotch(command_line);
+
+    EXPECT_EQ(result.exit_code, kExitOk) << result.err;
+    EXPECT_EQ(result.out, "");
+    EXPECT_EQ(recordedArguments(dir_.path() / "args.bin"), arguments);
+}
+
+TEST_F(RunEndToEndTest, AnArgumentCmdCannotPassIsAUsageErrorAndNothingRuns) {
+    writeProject(
+            "[targets.dep]\ncommand = \"echo ran > marker.txt\"\n"
+            "[targets.t]\ncommand = '" +
+            recordStep("args.bin") + "'\ndepends_on = [\"dep\"]\n");
+    const ScopedEnvironmentVariable path("PATH", dir_.mkdir("empty").string());
+    const ScopedCurrentPath current(dir_.path());
+    ASSERT_TRUE(shellIsCmd());
+    const std::vector<std::string> arguments = {"a\"b", "100%", "a\rb", "a\nb"};
+
+    for (const std::string &argument : arguments) {
+        const Result result = runNotch({"run", "t", "--", "fine", argument});
+
+        EXPECT_EQ(result.exit_code, kExitUsage) << argument;
+        EXPECT_EQ(result.out, "") << argument;
+        EXPECT_EQ(result.err, "notch: cmd.exe cannot pass the argument '" + argument + "': it contains '\"', '%' or a line break\n");
+        EXPECT_FALSE(std::filesystem::exists(dir_.path() / "marker.txt")) << argument;
+        EXPECT_FALSE(std::filesystem::exists(dir_.path() / "args.bin")) << argument;
+    }
+}
+#endif
 
 // Through the binary
 

@@ -8,19 +8,22 @@
 #include "notch/cli.h"
 #include "notch/process.h"
 #include "notch/project.h"
+#include "notch/target_arguments.h"
 
 namespace notch {
 namespace {
 
-// Runs every Step of target in order, stopping at the first that does not
-// exit 0 and writing its failure line to log. Returns kExitOk,
-// kExitTargetFailed or kExitInterrupted.
-int runTarget(const Project &project, const Target &target, const Shell &shell, std::ostream &log) {
+// Runs every Step of target in order, the last one with args, stopping at the
+// first that does not exit 0 and writing its failure line to log. Returns
+// kExitOk, kExitTargetFailed or kExitInterrupted.
+int runTarget(const Project &project, const Target &target, std::span<const std::string> args,
+              const Shell &shell, std::ostream &log) {
     const std::string failed = "notch: target '" + target.name + "' failed: ";
 
     for (std::size_t index = 0; index < target.steps.size(); ++index) {
-        const std::string &step = target.steps[index];
         const std::size_t number = index + 1;
+        const bool is_last = number == target.steps.size();
+        const std::string step = is_last ? appendArguments(shell.kind, target.steps[index], args) : target.steps[index];
 
         log << "> " << target.name << ": " << step << '\n'
             << std::flush;
@@ -58,9 +61,12 @@ int runTarget(const Project &project, const Target &target, const Shell &shell, 
 }  // namespace
 
 int runTargets(const Project &project, std::span<const std::string> targets,
-               const Shell &shell, std::ostream &log) {
+               std::span<const std::string> args, const Shell &shell, std::ostream &log) {
     for (const std::string &name : runOrder(project, targets)) {
-        const int code = runTarget(project, project.targets.at(name), shell, log);
+        const bool gets_args = !args.empty() && name == targets.front();
+        const std::span<const std::string> target_args = gets_args ? args : std::span<const std::string>{};
+
+        const int code = runTarget(project, project.targets.at(name), target_args, shell, log);
         if (code != kExitOk) return code;
     }
 

@@ -138,6 +138,16 @@ environment variables and Dependencies.
 - **In code:** `Target` in `src/notch/project.h`
 - **See also:** [Dependency](#dependency), [Step](#step)
 
+## Target arguments
+
+The arguments after the first `--` in `notch run <target> -- <arg>...`. notch
+appends them, unchanged, to the last Step of the named Target. Its Dependencies
+don't get them.
+
+- **Avoid:** extra args, passthrough, parameters
+- **In code:** `appendArguments` in `src/notch/target_arguments.h`
+- **See also:** [Step](#step), [Target](#target)
+
 ## Version
 
 The Project's current release number, a SemVer 2.0.0 string such as `1.2.0` or

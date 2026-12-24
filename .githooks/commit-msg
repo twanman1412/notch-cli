@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rejects a commit whose subject does not follow Conventional Commits:
-# nx release reads the subjects to pick the next version and write the changelog.
+# notch version reads the commits to pick the next Version and write the Changelog.
 
 subject=$(head -n 1 "$1")
 
