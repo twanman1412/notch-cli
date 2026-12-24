@@ -303,10 +303,14 @@ Test-first, per the `tdd` skill. `ctest` below means
 
   By hand: the spec's example in a scratch repository, with `--dry-run` first.
   On Windows and macOS: the `build-test` CI jobs pass. That needs a push, which the user approves.
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
 - **B:** most `runCaptured` tests on Windows start the test executable itself instead of
   `cmd.exe` or `git.exe`, because `cmd.exe` has its own quoting rules and can't echo
   arguments exactly. One test still runs the real `git`.
+- **Integration:** the spec doesn't cover a local time that can't be read. `notch version` then
+  prints `notch: cannot read the local time` and exits 6.
+- **Integration:** the spec's example shows 13 added Changelog lines; notch adds 14, as the
+  contract says. The example needs correcting.
