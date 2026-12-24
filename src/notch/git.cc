@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <filesystem>
 #include <optional>
+#include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -86,6 +88,14 @@ std::vector<Commit> parseLog(std::string_view output) {
 
 }  // namespace
 
+GitError::GitError(const std::string &message, std::string output)
+    : std::runtime_error(message), output_(std::move(output)) {
+}
+
+const std::string &GitError::output() const {
+    return output_;
+}
+
 std::filesystem::path findGit() {
     const std::optional<std::filesystem::path> git = findOnPath("git");
     if (!git) throw GitError("git not found on PATH");
@@ -121,6 +131,37 @@ std::vector<Commit> commitsSince(const std::filesystem::path &git, const std::fi
     if (result.exit_code != 0) throw commandFailed("log", result);
 
     return parseLog(result.out);
+}
+
+bool isShallowClone(const std::filesystem::path &, const std::filesystem::path &) {
+    throw GitError("isShallowClone is not implemented");
+}
+
+bool headIsOnBranch(const std::filesystem::path &, const std::filesystem::path &) {
+    throw GitError("headIsOnBranch is not implemented");
+}
+
+bool hasUncommittedChanges(const std::filesystem::path &, const std::filesystem::path &) {
+    throw GitError("hasUncommittedChanges is not implemented");
+}
+
+bool tagExists(const std::filesystem::path &, const std::filesystem::path &, std::string_view) {
+    throw GitError("tagExists is not implemented");
+}
+
+std::string commitFiles(const std::filesystem::path &, const std::filesystem::path &,
+                        std::span<const std::filesystem::path>, std::string_view) {
+    throw GitError("commitFiles is not implemented");
+}
+
+void restoreIndexEntry(const std::filesystem::path &, const std::filesystem::path &,
+                       const std::filesystem::path &) {
+    throw GitError("restoreIndexEntry is not implemented");
+}
+
+void createTag(const std::filesystem::path &, const std::filesystem::path &, std::string_view,
+               std::string_view, std::string_view) {
+    throw GitError("createTag is not implemented");
 }
 
 }  // namespace notch
