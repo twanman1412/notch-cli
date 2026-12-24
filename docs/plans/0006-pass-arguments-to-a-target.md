@@ -151,7 +151,7 @@ core ─┬─► A. quoting ──────┐
     prints the built notch's Version and exits 0
   - `cmd.exe`: only the `windows-latest` CI job can check these, so they stay
     unticked until the branch is pushed, which needs the user's go-ahead
-- [ ] Done
+- [x] Done
 
 ## Deviations
 

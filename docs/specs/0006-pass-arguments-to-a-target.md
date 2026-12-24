@@ -195,6 +195,6 @@ Command line:
 
 `cmd.exe`:
 
-- [ ] `a b`, `a&b`, `C:\my dir\` and an empty argument arrive unchanged.
-- [ ] An argument with `"`, `%`, CR or LF exits 2 with check 7's message, and
+- [x] `a b`, `a&b`, `C:\my dir\` and an empty argument arrive unchanged.
+- [x] An argument with `"`, `%`, CR or LF exits 2 with check 7's message, and
       nothing runs, not even a Dependency.
