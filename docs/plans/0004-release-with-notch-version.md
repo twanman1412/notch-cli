@@ -266,7 +266,7 @@ std::string state() const;
   Also run the binary by hand in a scratch repository: the spec's first example,
   up to `git push --follow-tags` to a local bare repository, and its refusal
   example. macOS and Windows are checked by the CI jobs of the pull request.
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
