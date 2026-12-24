@@ -1,51 +1,24 @@
-.DEFAULT_GOAL := help
-.PHONY: help dev-setup dev build test lint format clean package release print-clang-format-version
+# Sets up a clone for development. Everything else is a Target in notch.toml:
+# `notch project` lists them and `notch run <target>` runs them.
+.DEFAULT_GOAL := dev-setup
+.PHONY: dev-setup
 
-NX := npx nx
-VERSION = $(shell node -p "require('./package.json').version")
-CLANG_FORMAT_VERSION := 23.1.5
-
-# Ninja everywhere except Windows, where CMake picks the newest Visual Studio.
-ifneq ($(OS),Windows_NT)
-export CMAKE_GENERATOR ?= Ninja
-endif
-export NX_NO_CLOUD := true
-
-help: ## List the targets
-	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-
-dev-setup: ## Install dependencies and git hooks, and check the toolchain
-	npm ci
-	git config core.hooksPath .githooks
+# The hooks path comes first, so it is set even when notch can't be installed.
+dev-setup:
+	@git config core.hooksPath .githooks
+	@bash scripts/install-notch.sh
+	@dir="$${NOTCH_INSTALL_DIR:-$$HOME/.local/bin}"; \
+	case ":$$PATH:" in \
+		*":$${dir%/}:"* | *":$${dir%/}/:"*) ;; \
+		*) echo "warning: $$dir is not on the PATH" >&2 ;; \
+	esac
 	@for tool in cmake ninja clang-format; do \
-		command -v $$tool >/dev/null || echo "warning: $$tool is not installed"; \
+		command -v "$$tool" >/dev/null || echo "warning: $$tool is not installed" >&2; \
 	done
-	@clang-format --version 2>/dev/null | grep -q "version $(CLANG_FORMAT_VERSION)" || \
-		echo "warning: lint expects clang-format $(CLANG_FORMAT_VERSION); other versions may format differently (pipx install clang-format==$(CLANG_FORMAT_VERSION))"
-
-dev: build ## Build and run notch; pass arguments with ARGS="..."
-	./build/debug/notch $(ARGS)
-
-build: ## Build notch and its tests (debug)
-	$(NX) run notch:build
-
-test: ## Run every test
-	$(NX) run notch:test
-
-lint: ## Check formatting
-	$(NX) run notch:lint
-
-format: ## Format every source file
-	$(NX) run notch:format
-
-clean: ## Remove build output and caches
-	rm -rf build dist .nx/cache .nx/workspace-data
-
-package: ## Build a release binary and archive it in dist/
-	$(NX) run notch:package --skip-nx-cache
-
-release: package ## Upload the archive to the GitHub release of this version (run by CI)
-	gh release upload "v$(VERSION)" $$(ls dist/*.tar.gz dist/*.zip dist/*.sha256 2>/dev/null) --clobber
-
-print-clang-format-version:
-	@echo $(CLANG_FORMAT_VERSION)
+	@if command -v clang-format >/dev/null; then \
+		expected="$$(cat .clang-format-version)"; \
+		actual="$$(clang-format --version | sed -n 's/^.*clang-format version \([^ ]*\).*$$/\1/p')"; \
+		if [ "$$actual" != "$$expected" ]; then \
+			echo "warning: lint expects clang-format $$expected, not $${actual:-an unknown version}; other versions may format differently (pipx install clang-format==$$expected)" >&2; \
+		fi; \
+	fi

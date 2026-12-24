@@ -45,3 +45,8 @@ add_dependencies(notch_tests notch)
 
 include(GoogleTest)
 gtest_discover_tests(notch_tests)
+
+# Not on Windows, where bash may be WSL's; the CI jobs run the script there.
+if(NOT WIN32)
+    add_test(NAME InstallNotchTest COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/install_notch_test.sh")
+endif()
