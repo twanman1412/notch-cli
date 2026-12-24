@@ -97,7 +97,7 @@ std::optional<std::string> readFileIfPresent(const std::filesystem::path &file) 
 
 // Writes section to the Changelog and new_version to the Project file.
 // Returns the exit code, after printing any problem to err.
-int writeRelease(const Project &project, std::string_view new_version, std::string_view section,
+int writeVersion(const Project &project, std::string_view new_version, std::string_view section,
                  const FileWriter &write_file, std::ostream &err) {
     const std::filesystem::path changelog_file = project.root / kChangelogFileName;
     bool changelog_written = false;
@@ -180,7 +180,7 @@ int runVersion(const Project &project, bool dry_run, std::string_view date, cons
         return kExitOk;
     }
 
-    return writeRelease(project, new_version, section, write_file, err);
+    return writeVersion(project, new_version, section, write_file, err);
 }
 
 }  // namespace notch

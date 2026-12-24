@@ -69,15 +69,15 @@ bool isUnderGitEntry(const std::filesystem::path &folder) {
 std::vector<Commit> parseLog(std::string_view output) {
     std::vector<Commit> commits;
     std::size_t position = 0;
-    const auto nextField = [&] {
+    const auto next_field = [&] {
         const std::string_view field = output.substr(position, output.find('\0', position) - position);
         position = std::min(position + field.size() + 1, output.size());
         return std::string(field);
     };
 
     while (position < output.size()) {
-        std::string hash = nextField();
-        std::string message = nextField();
+        std::string hash = next_field();
+        std::string message = next_field();
         commits.push_back(Commit{std::move(hash), std::move(message)});
     }
 

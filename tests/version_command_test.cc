@@ -59,7 +59,7 @@ protected:
     void setVersion(std::string_view version) { repository_.dir().write("notch.toml", projectFileText(version)); }
 
     // Commits something and puts the Version tag of 0.1.0 on it.
-    void releaseCurrentVersion() {
+    void tagCurrentVersion() {
         repository_.commit("feat: first");
         repository_.tag("v0.1.0");
     }
@@ -124,7 +124,7 @@ TEST_F(VersionCommandTest, WithoutCommitsFails) {
 // Commits and Bump
 
 TEST_F(VersionCommandTest, WritesTheNextVersionAndItsChangelogSection) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     const std::string feature = repository_.commit("feat(run): stream step output");
     const std::string fix = repository_.commit("fix: report a missing folder");
     const std::string docs = repository_.commit("docs: explain Discovery");
@@ -149,7 +149,7 @@ TEST_F(VersionCommandTest, WritesTheNextVersionAndItsChangelogSection) {
 }
 
 TEST_F(VersionCommandTest, TheHighestLevelWinsWhateverTheOrder) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     repository_.commit("fix: a");
     repository_.commit("feat: b");
     repository_.commit("docs: c");
@@ -191,7 +191,7 @@ TEST_F(VersionCommandTest, OnlyCommitsUnderTheProjectRootCount) {
 
 TEST_F(VersionCommandTest, OnlyNonReleasableCommitsChangeNothing) {
     repository_.dir().write("CHANGELOG.md", "# Changelog\r\n");
-    releaseCurrentVersion();
+    tagCurrentVersion();
     repository_.commit("docs: a");
     repository_.commit("chore: b");
 
@@ -205,7 +205,7 @@ TEST_F(VersionCommandTest, OnlyNonReleasableCommitsChangeNothing) {
 }
 
 TEST_F(VersionCommandTest, NoCommitsSinceTheVersionTagChangeNothing) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
 
     const Result result = runVersionCommand();
 
@@ -226,7 +226,7 @@ TEST_F(VersionCommandTest, NothingToReleaseWithoutAVersionTagNamesTheFirstCommit
 }
 
 TEST_F(VersionCommandTest, DryRunWithNothingToReleaseNamesSkippedCommitsFirst) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     const std::string skipped = repository_.commit("wip");
 
     const Result result = dryRun();
@@ -241,7 +241,7 @@ TEST_F(VersionCommandTest, DryRunWithNothingToReleaseNamesSkippedCommitsFirst) {
 // Parsing
 
 TEST_F(VersionCommandTest, SkippedCommitsAreLeftOutSilently) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     repository_.commit("Merge branch 'x'");
     repository_.commit("feat:a");
     const std::string fix = repository_.commit("fix: b");
@@ -255,7 +255,7 @@ TEST_F(VersionCommandTest, SkippedCommitsAreLeftOutSilently) {
 }
 
 TEST_F(VersionCommandTest, DryRunNamesEachSkippedCommitByItsFirstLine) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     const std::string older = repository_.commit("caf\xC3\xA9 first\r\n\r\nfeat: not the first line\r\n");
     repository_.commit("fix: b");
     const std::string newer = repository_.commit("feat(): a\n");
@@ -273,7 +273,7 @@ TEST_F(VersionCommandTest, DryRunNamesEachSkippedCommitByItsFirstLine) {
 
 TEST_F(VersionCommandTest, DryRunPrintsTheSectionAndWritesNothing) {
     repository_.dir().write("CHANGELOG.md", "# Changelog\r\n");
-    releaseCurrentVersion();
+    tagCurrentVersion();
     const std::string feature = repository_.commit("feat: a");
 
     const Result result = dryRun();
@@ -301,7 +301,7 @@ TEST_F(VersionCommandTest, NewSectionGoesBeforeThePreviousOne) {
     const std::string before = "# Changelog\r\n\r\nAll changes.\r\n\r\n";
     const std::string after = "## 0.1.0\r\n\r\n- first\r\n";
     repository_.dir().write("CHANGELOG.md", before + after);
-    releaseCurrentVersion();
+    tagCurrentVersion();
     const std::string older = repository_.commit("fix: older");
     const std::string newer = repository_.commit("fix: newer");
 

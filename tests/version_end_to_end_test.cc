@@ -52,7 +52,7 @@ protected:
     void setVersion(std::string_view version) { repository_.dir().write("notch.toml", projectFileText(version)); }
 
     // Commits something and puts the Version tag of 0.1.0 on it.
-    void releaseCurrentVersion() {
+    void tagCurrentVersion() {
         repository_.commit("chore: first");
         repository_.tag("v0.1.0");
     }
@@ -115,7 +115,7 @@ TEST_F(VersionEndToEndTest, WithoutCommitsFails) {
 // Commits and Bump
 
 TEST_F(VersionEndToEndTest, WritesTheNextVersionAndTodaysChangelogSection) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     const std::string feature = repository_.commit("feat: a");
     const std::string fix = repository_.commit("fix: b");
 
@@ -199,7 +199,7 @@ TEST_F(VersionEndToEndTest, TheCommitMessageAndTheOldVersionDecideTheNextVersion
 }
 
 TEST_F(VersionEndToEndTest, TheHighestLevelWins) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     repository_.commit("fix: a");
     repository_.commit("feat: b");
     repository_.commit("docs: c");
@@ -219,7 +219,7 @@ TEST_F(VersionEndToEndTest, OnlyCommitsUnderTheProjectRootCount) {
 }
 
 TEST_F(VersionEndToEndTest, AMergedBranchCountsWhenTheOtherSideHadItsChange) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     repository_.git({"switch", "--quiet", "-c", "side"});
     repository_.commit("feat: on side", "same.txt");
     repository_.git({"switch", "--quiet", "main"});
@@ -230,7 +230,7 @@ TEST_F(VersionEndToEndTest, AMergedBranchCountsWhenTheOtherSideHadItsChange) {
 }
 
 TEST_F(VersionEndToEndTest, OnlyTheSquashCommitOfASquashMergeCounts) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     repository_.git({"switch", "--quiet", "-c", "side"});
     repository_.commit("feat: one", "side.txt");
     repository_.git({"switch", "--quiet", "main"});
@@ -243,7 +243,7 @@ TEST_F(VersionEndToEndTest, OnlyTheSquashCommitOfASquashMergeCounts) {
 // Nothing to release
 
 TEST_F(VersionEndToEndTest, NothingToReleaseExitsWithFourAndChangesNothing) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     repository_.commit("docs: a");
     repository_.commit("chore: b");
 
@@ -262,7 +262,7 @@ TEST_F(VersionEndToEndTest, NothingToReleaseExitsWithFourAndChangesNothing) {
 
 TEST_F(VersionEndToEndTest, DryRunNamesSkippedCommitsPrintsTheSectionAndWritesNothing) {
     repository_.dir().write("CHANGELOG.md", "# Changelog\r\n");
-    releaseCurrentVersion();
+    tagCurrentVersion();
     const std::string fix = repository_.commit("fix: b");
     std::string skipped;
     for (const std::string message : {"Merge branch 'x'", "wip", "feat:a", "feat: ", "feat(): a", "fe-at: a"}) {
@@ -283,7 +283,7 @@ TEST_F(VersionEndToEndTest, DryRunNamesSkippedCommitsPrintsTheSectionAndWritesNo
 // Changelog
 
 TEST_F(VersionEndToEndTest, ABreakingNoteIsJoinedAndStopsAtTheNextFooter) {
-    releaseCurrentVersion();
+    tagCurrentVersion();
     const std::string first = repository_.commit("feat!: a\n\nBREAKING CHANGE: one\ntwo\nCo-Authored-By: x\n");
     const std::string second = repository_.commit("feat(cli)!: b\n\nBREAKING CHANGE: three\nRefs #1\n");
 

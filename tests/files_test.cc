@@ -40,21 +40,21 @@ std::ptrdiff_t entryCount(const std::filesystem::path &folder) {
 // Every kind of byte that a text mode stream would change or stop at.
 constexpr std::string_view kRawBytes("a\r\nb\nc\r\0\x1a\xff\n", 11);
 
-TEST(FilesTest, readFileReturnsTheExactBytes) {
+TEST(FilesTest, ReadFileReturnsTheExactBytes) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("file.txt", kRawBytes);
 
     EXPECT_EQ(readFile(file), kRawBytes);
 }
 
-TEST(FilesTest, readFileReturnsNothingForAnEmptyFile) {
+TEST(FilesTest, ReadFileReturnsNothingForAnEmptyFile) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("file.txt", "");
 
     EXPECT_EQ(readFile(file), "");
 }
 
-TEST(FilesTest, readFileReportsAMissingFile) {
+TEST(FilesTest, ReadFileReportsAMissingFile) {
     const TempDir temp;
 
     const std::error_code error = errorOf([&] { readFile(temp.path() / "missing.txt"); });
@@ -62,7 +62,7 @@ TEST(FilesTest, readFileReportsAMissingFile) {
     EXPECT_EQ(error, std::errc::no_such_file_or_directory);
 }
 
-TEST(FilesTest, readFileReportsAFolder) {
+TEST(FilesTest, ReadFileReportsAFolder) {
     const TempDir temp;
 
     const std::error_code error = errorOf([&] { readFile(temp.path()); });
@@ -70,7 +70,7 @@ TEST(FilesTest, readFileReportsAFolder) {
     EXPECT_EQ(error, std::errc::is_a_directory);
 }
 
-TEST(FilesTest, writeCreatesAMissingFileAndNothingElse) {
+TEST(FilesTest, WriteCreatesAMissingFileAndNothingElse) {
     const TempDir temp;
     const std::filesystem::path file = temp.path() / "file.txt";
 
@@ -80,7 +80,7 @@ TEST(FilesTest, writeCreatesAMissingFileAndNothingElse) {
     EXPECT_EQ(entryCount(temp.path()), 1);
 }
 
-TEST(FilesTest, writeReplacesTheWholeFileAndLeavesNothingElse) {
+TEST(FilesTest, WriteReplacesTheWholeFileAndLeavesNothingElse) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("file.txt", "a longer old content");
 
@@ -90,7 +90,7 @@ TEST(FilesTest, writeReplacesTheWholeFileAndLeavesNothingElse) {
     EXPECT_EQ(entryCount(temp.path()), 1);
 }
 
-TEST(FilesTest, writeKeepsTheExactBytes) {
+TEST(FilesTest, WriteKeepsTheExactBytes) {
     const TempDir temp;
     const std::filesystem::path file = temp.path() / "file.txt";
 
@@ -100,7 +100,7 @@ TEST(FilesTest, writeKeepsTheExactBytes) {
     EXPECT_EQ(std::filesystem::file_size(file), kRawBytes.size());
 }
 
-TEST(FilesTest, writeAcceptsEmptyContent) {
+TEST(FilesTest, WriteAcceptsEmptyContent) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("file.txt", "old");
 
@@ -109,7 +109,7 @@ TEST(FilesTest, writeAcceptsEmptyContent) {
     EXPECT_EQ(readFile(file), "");
 }
 
-TEST(FilesTest, writeAcceptsAPathRelativeToTheCurrentFolder) {
+TEST(FilesTest, WriteAcceptsAPathRelativeToTheCurrentFolder) {
     const TempDir temp;
     const ScopedCurrentPath current(temp.path());
 
@@ -118,7 +118,7 @@ TEST(FilesTest, writeAcceptsAPathRelativeToTheCurrentFolder) {
     EXPECT_EQ(readFile(temp.path() / "file.txt"), "new");
 }
 
-TEST(FilesTest, writeReportsAFolderAndLeavesItAsItWas) {
+TEST(FilesTest, WriteReportsAFolderAndLeavesItAsItWas) {
     const TempDir temp;
     const std::filesystem::path folder = temp.mkdir("folder");
 
@@ -130,7 +130,7 @@ TEST(FilesTest, writeReportsAFolderAndLeavesItAsItWas) {
     EXPECT_EQ(entryCount(temp.path()), 1);
 }
 
-TEST(FilesTest, writeReportsAMissingFolderAndDoesNotCreateIt) {
+TEST(FilesTest, WriteReportsAMissingFolderAndDoesNotCreateIt) {
     const TempDir temp;
 
     const std::error_code error = errorOf([&] { writeFileAtomically(temp.path() / "missing" / "file.txt", "new"); });
@@ -139,7 +139,7 @@ TEST(FilesTest, writeReportsAMissingFolderAndDoesNotCreateIt) {
     EXPECT_EQ(entryCount(temp.path()), 0);
 }
 
-TEST(FilesTest, writeReplacesAReadOnlyFileAndKeepsItReadOnly) {
+TEST(FilesTest, WriteReplacesAReadOnlyFileAndKeepsItReadOnly) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("file.txt", "old");
     constexpr std::filesystem::perms kWrite = std::filesystem::perms::owner_write | std::filesystem::perms::group_write | std::filesystem::perms::others_write;
@@ -179,7 +179,7 @@ private:
     rlimit previous_{};
 };
 
-TEST(FilesTest, writeThatFailsHalfwayKeepsTheOriginalAndLeavesNothingElse) {
+TEST(FilesTest, WriteThatFailsHalfwayKeepsTheOriginalAndLeavesNothingElse) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("file.txt", "old");
     const std::string content(100'000, 'x');
@@ -195,7 +195,7 @@ TEST(FilesTest, writeThatFailsHalfwayKeepsTheOriginalAndLeavesNothingElse) {
     EXPECT_EQ(entryCount(temp.path()), 1);
 }
 
-TEST(FilesTest, writeThatFailsOnlyWhenClosingIsReported) {
+TEST(FilesTest, WriteThatFailsOnlyWhenClosingIsReported) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("file.txt", "old");
 
@@ -211,7 +211,7 @@ TEST(FilesTest, writeThatFailsOnlyWhenClosingIsReported) {
     EXPECT_EQ(entryCount(temp.path()), 1);
 }
 
-TEST(FilesTest, writeKeepsThePermissionsOfAnExistingFile) {
+TEST(FilesTest, WriteKeepsThePermissionsOfAnExistingFile) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("file.txt", "old");
     const auto permissions = static_cast<std::filesystem::perms>(0751);
@@ -222,7 +222,7 @@ TEST(FilesTest, writeKeepsThePermissionsOfAnExistingFile) {
     EXPECT_EQ(std::filesystem::status(file).permissions(), permissions);
 }
 
-TEST(FilesTest, writeFollowsAChainOfRelativeSymlinksAndKeepsThem) {
+TEST(FilesTest, WriteFollowsAChainOfRelativeSymlinksAndKeepsThem) {
     const TempDir temp;
     const std::filesystem::path file = temp.write("real/file.txt", "old");
     std::filesystem::create_symlink("file.txt", temp.path() / "real" / "inner.txt");
@@ -239,7 +239,7 @@ TEST(FilesTest, writeFollowsAChainOfRelativeSymlinksAndKeepsThem) {
     EXPECT_EQ(entryCount(temp.path() / "real"), 2);
 }
 
-TEST(FilesTest, writeCreatesTheMissingFileASymlinkLeadsTo) {
+TEST(FilesTest, WriteCreatesTheMissingFileASymlinkLeadsTo) {
     const TempDir temp;
     const std::filesystem::path file = temp.path() / "file.txt";
     const std::filesystem::path link = temp.path() / "link.txt";
@@ -252,7 +252,7 @@ TEST(FilesTest, writeCreatesTheMissingFileASymlinkLeadsTo) {
     EXPECT_EQ(readFile(file), "new");
 }
 
-TEST(FilesTest, writeReportsASymlinkLoop) {
+TEST(FilesTest, WriteReportsASymlinkLoop) {
     const TempDir temp;
     const std::filesystem::path link = temp.path() / "link.txt";
     std::filesystem::create_symlink("link.txt", link);
