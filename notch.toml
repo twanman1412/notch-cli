@@ -10,6 +10,11 @@ command = [
     "cmake --build build/debug --config Debug",
 ]
 
+[targets.dev]
+description = "Build notch and run it"
+command = "./build/debug/notch"
+depends_on = ["build"]
+
 [targets.test]
 description = "Run every test"
 command = "ctest --test-dir build/debug --build-config Debug --output-on-failure"

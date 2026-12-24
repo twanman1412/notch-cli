@@ -46,8 +46,11 @@ protected:
         project_.targets[name] = Target{name, "", steps, cwd, env, depends_on};
     }
 
-    // Runs targets, keeping the log in log_. Returns the exit code.
-    int runNamed(const Names &targets) { return runTargets(project_, targets, findShell(), log_); }
+    // Runs targets with the Target arguments args, keeping the log in log_.
+    // Returns the exit code.
+    int runNamed(const Names &targets, const Names &args = {}) {
+        return runTargets(project_, targets, args, findShell(), log_);
+    }
 
     // The content of file inside the Project root.
     std::string read(const std::filesystem::path &file) const { return readFile(root_.path() / file); }
@@ -196,6 +199,51 @@ TEST_F(RunnerTest, TheTargetsEnvReachesItsSteps) {
 
     EXPECT_EQ(code, kExitOk);
     EXPECT_EQ(read("env.txt"), "x");
+}
+
+TEST_F(RunnerTest, OneArgumentReachesTheStepAndItsEcho) {
+    addTarget("t", {"echo > out.txt"});
+
+    const int code = runNamed({"t"}, {"--a=1"});
+
+    EXPECT_EQ(code, kExitOk);
+    EXPECT_EQ(read("out.txt"), "--a=1\n");
+    EXPECT_EQ(log_.str(), "> t: echo > out.txt --a=1\n");
+}
+
+TEST_F(RunnerTest, SeveralArgumentsReachTheStepInOrder) {
+    addTarget("t", {"echo > out.txt"});
+
+    const int code = runNamed({"t"}, {"x", "--a=1", "b"});
+
+    EXPECT_EQ(code, kExitOk);
+    EXPECT_EQ(read("out.txt"), "x --a=1 b\n");
+    EXPECT_EQ(log_.str(), "> t: echo > out.txt x --a=1 b\n");
+}
+
+TEST_F(RunnerTest, OnlyTheNamedTargetsLastStepGetsTheArguments) {
+    addTarget("a", {"echo a > a.txt"});
+    addTarget("t", {"echo first > first.txt", "echo last > last.txt"}, {"a"});
+
+    const int code = runNamed({"t"}, {"x", "--a=1"});
+
+    EXPECT_EQ(code, kExitOk);
+    EXPECT_EQ(read("a.txt"), "a\n");
+    EXPECT_EQ(read("first.txt"), "first\n");
+    EXPECT_EQ(read("last.txt"), "last x --a=1\n");
+    EXPECT_EQ(log_.str(),
+              "> a: echo a > a.txt\n"
+              "> t: echo first > first.txt\n"
+              "> t: echo last > last.txt x --a=1\n");
+}
+
+TEST_F(RunnerTest, ALastStepThatFailsWithArgumentsLogsItsNumberAndCode) {
+    addTarget("t", {"true", "sh -c 'exit 3'"});
+
+    const int code = runNamed({"t"}, {"x"});
+
+    EXPECT_EQ(code, kExitTargetFailed);
+    EXPECT_EQ(log_.str(), "> t: true\n> t: sh -c 'exit 3' x\nnotch: target 't' failed: step 2 exited with 3\n");
 }
 
 }  // namespace

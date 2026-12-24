@@ -12,12 +12,19 @@ You need CMake 3.25 or later, Ninja, a C++20 compiler, and clang-format 23.
 ```sh
 make dev-setup
 notch run build
-./build/debug/notch --version
+./build/debug/notch run dev -- --version
 ```
 
 `make dev-setup` installs the latest released notch in `~/.local/bin`, which must
 be on your `PATH`, and sets up the git hooks. `notch project` lists the targets
 you can run.
+
+`notch run dev -- <arg>...` builds notch and runs it with those arguments. Until a
+release has this feature, run it with the notch you built, as above.
+
+Any target takes arguments this way: everything after `--` is added, unchanged, to
+the last step of the target. For example, `notch run test -- -R Version` runs only
+the tests whose name matches `Version`.
 
 Building doesn't need notch itself. Plain CMake works too:
 

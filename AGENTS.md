@@ -46,10 +46,13 @@ to update notch. The Targets are declared in `notch.toml`:
 | Target              | Does                                                     |
 |---------------------|----------------------------------------------------------|
 | `notch run build`   | debug build of notch and its tests, warnings as errors   |
+| `notch run dev`     | runs the notch you just built, after `build`             |
 | `notch run test`    | runs every test, after `build`                           |
 | `notch run lint`    | checks formatting with clang-format                      |
 | `notch run format`  | formats every source file                                |
 | `notch run package` | release build, archived in `dist/` with a checksum       |
 | `notch run clean`   | removes `build/` and `dist/`                             |
 
-To run the notch you just built, use `./build/debug/notch` after `notch run build`.
+`notch run dev -- <arg>...` builds notch and runs it with those arguments. Until a
+release has this feature, use `./build/debug/notch run dev -- <arg>...` after
+`notch run build`.
