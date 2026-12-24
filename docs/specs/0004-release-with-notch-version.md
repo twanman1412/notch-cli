@@ -1,6 +1,6 @@
 # 0004. Release with `notch version --release`
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-24
 
 ## Problem
@@ -216,6 +216,16 @@ Names and meaning. The plan freezes exact signatures.
   comes last, after git's stderr and `notch: git tag failed: exit code <n>`.
 - **Interpretation:** a file whose content and index entry both can't be restored
   prints one `cannot restore` line for each.
+- **Paths are marked `:(literal)`, not passed with `--literal-pathspecs`.** git
+  hands that option on to hooks, where a `pre-commit` hook with a pattern such as
+  `'*.cc'` would then match nothing and check nothing.
+- **Known limitation: reading the new commit's hash.** notch asks git for the hash
+  after the commit. If only that step fails, notch treats the commit as failed and
+  restores both files, although the commit exists. This is very unlikely, so the
+  contract doesn't tell the two failures apart.
+- **Interpretation:** plain `notch version` also works out which files it will
+  really write before its first write. If a link or folder can't be read at that
+  moment, `cannot write` comes before anything is written.
 
 ## Acceptance criteria
 
