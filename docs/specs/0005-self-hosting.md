@@ -176,6 +176,19 @@ and `NX_*` variable in the workflows, and the Node and Nx entries in
   comes from the same release as the archive.
 - **Assumption:** `make dev` goes away without a replacement, because `notch run`
   can't pass arguments on. Run `./build/debug/notch` after `notch run build`.
+- **Other install failures.** The script has two more reasons besides the table:
+  `cannot unpack <archive>`, and `cannot install in <folder>` when the folder can't
+  be created or written, or a running notch can't be replaced on Windows. A missing
+  `.sha256` file is `cannot download <url>`. An unknown platform is refused before
+  anything is downloaded.
+- **How the Version is read.** CMake and the scripts look for the one line
+  `version = "<Version>"` in `notch.toml`, since neither has a TOML parser.
+  `notch version` keeps that form. `notch --version` prints the whole Version, a
+  prerelease part included.
+- **A failed install fails `make dev-setup`**, unlike its warnings. The hooks path
+  is set first, so on a platform without an archive that part still works.
+- **CI installs notch in a temporary folder** through `NOTCH_INSTALL_DIR`, because
+  one path then works on every runner, Windows included.
 - **Known limitation: a failed archive build holds up the rest.** The release stays
   a draft and `develop` gets no back-merge. Rerun the failed jobs before
   merging more into `develop`; until then `develop` still has the old Version, and
