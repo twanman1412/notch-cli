@@ -18,7 +18,9 @@ Follow CODING_STANDARDS.md for all code.
 | `docs/adr/`          | architecture decisions and their index, `docs/adr/README.md`  |
 
 Sources live in `src/` (`src/notch/` is the library, `src/main.cc` the
-executable) and tests in `tests/`, using GoogleTest through CTest.
+executable), the install and packaging scripts in `scripts/`, and tests in `tests/`.
+CTest runs the tests: GoogleTest for the C++ code and, except on Windows, a bash
+script for `scripts/install-notch.sh`.
 
 ## Branch flow
 
