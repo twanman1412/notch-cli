@@ -32,24 +32,34 @@ GitError commandFailed(const std::string &subcommand, const CapturedResult &resu
     return commandFailed(subcommand, line.empty() ? "exit code " + std::to_string(result.exit_code) : line);
 }
 
-// Runs git in root; args starts with the subcommand. Throws GitError only when
-// git can't be started: the caller checks the exit code.
+// Runs git in root; args starts with the subcommand, and global_options go
+// before it. Throws GitError only when git can't be started: the caller checks
+// the exit code.
 CapturedResult runGit(const std::filesystem::path &git, const std::filesystem::path &root,
-                      const std::vector<std::string> &args) {
+                      const std::vector<std::string> &args, const std::vector<std::string> &global_options = {}) {
+    std::vector<std::string> command_line = global_options;
+    command_line.insert(command_line.end(), args.begin(), args.end());
+
     try {
-        return runCaptured(git, args, root);
+        return runCaptured(git, command_line, root);
     } catch (const StepStartError &error) {
         throw commandFailed(args.front(), error.what());
     }
 }
 
-// Whether revision names a commit, directly or through an annotated tag.
-bool resolvesToCommit(const std::filesystem::path &git, const std::filesystem::path &root, const std::string &revision) {
-    const CapturedResult result = runGit(git, root, {"rev-parse", "--verify", "--quiet", revision + "^{commit}"});
+// Runs a git command that answers a question with its exit code: 0 for yes, 1
+// for no. Throws GitError on any other.
+bool askGit(const std::filesystem::path &git, const std::filesystem::path &root, const std::vector<std::string> &args) {
+    const CapturedResult result = runGit(git, root, args);
     if (result.exit_code == 0) return true;
     if (result.exit_code == 1) return false;
 
-    throw commandFailed("rev-parse", result);
+    throw commandFailed(args.front(), result);
+}
+
+// Whether revision names a commit, directly or through an annotated tag.
+bool resolvesToCommit(const std::filesystem::path &git, const std::filesystem::path &root, const std::string &revision) {
+    return askGit(git, root, {"rev-parse", "--verify", "--quiet", revision + "^{commit}"});
 }
 
 // Whether folder or one of its parents holds .git, a folder or a file.
@@ -133,20 +143,28 @@ std::vector<Commit> commitsSince(const std::filesystem::path &git, const std::fi
     return parseLog(result.out);
 }
 
-bool isShallowClone(const std::filesystem::path &, const std::filesystem::path &) {
-    throw GitError("isShallowClone is not implemented");
+bool isShallowClone(const std::filesystem::path &git, const std::filesystem::path &root) {
+    const CapturedResult result = runGit(git, root, {"rev-parse", "--is-shallow-repository"});
+    if (result.exit_code != 0) throw commandFailed("rev-parse", result);
+
+    return firstLine(result.out) == "true";
 }
 
-bool headIsOnBranch(const std::filesystem::path &, const std::filesystem::path &) {
-    throw GitError("headIsOnBranch is not implemented");
+bool headIsOnBranch(const std::filesystem::path &git, const std::filesystem::path &root) {
+    return askGit(git, root, {"symbolic-ref", "--quiet", "HEAD"});
 }
 
-bool hasUncommittedChanges(const std::filesystem::path &, const std::filesystem::path &) {
-    throw GitError("hasUncommittedChanges is not implemented");
+bool hasUncommittedChanges(const std::filesystem::path &git, const std::filesystem::path &root) {
+    // Without optional locks, git status doesn't write a refreshed index.
+    const CapturedResult result = runGit(git, root, {"status", "--porcelain", "-z", "--untracked-files=no"},
+                                         {"--no-optional-locks"});
+    if (result.exit_code != 0) throw commandFailed("status", result);
+
+    return !result.out.empty();
 }
 
-bool tagExists(const std::filesystem::path &, const std::filesystem::path &, std::string_view) {
-    throw GitError("tagExists is not implemented");
+bool tagExists(const std::filesystem::path &git, const std::filesystem::path &root, std::string_view tag) {
+    return askGit(git, root, {"show-ref", "--verify", "--quiet", "refs/tags/" + std::string(tag)});
 }
 
 std::string commitFiles(const std::filesystem::path &, const std::filesystem::path &,

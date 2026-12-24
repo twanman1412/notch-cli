@@ -380,5 +380,148 @@ TEST(GitTest, AFailingGitLogKeepsGitsReason) {
     EXPECT_TRUE(error.starts_with("git log failed: fatal: ")) << error;
 }
 
+TEST(GitTest, AFullRepositoryIsNotAShallowClone) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/file.txt");
+
+    EXPECT_FALSE(isShallowClone(findGit(), repository.dir().path()));
+    EXPECT_FALSE(isShallowClone(findGit(), repository.dir().path() / "app"));
+}
+
+TEST(GitTest, ACloneWithDepthIsShallowUntilTheHistoryIsFetched) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/file.txt");
+    repository.commit("fix: b", "app/file.txt");
+    const TempDir parent;
+    const std::filesystem::path clone = parent.path() / "clone";
+    repository.shallowCloneTo(clone);
+
+    EXPECT_TRUE(isShallowClone(findGit(), clone));
+    EXPECT_TRUE(isShallowClone(findGit(), clone / "app"));
+
+    repository.git({"-C", clone.string(), "fetch", "--quiet", "--unshallow", "--tags"});
+
+    EXPECT_FALSE(isShallowClone(findGit(), clone));
+}
+
+TEST(GitTest, HeadIsOnABranchUntilItIsDetached) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/file.txt");
+    const std::filesystem::path app = repository.dir().path() / "app";
+
+    EXPECT_TRUE(headIsOnBranch(findGit(), repository.dir().path()));
+    EXPECT_TRUE(headIsOnBranch(findGit(), app));
+
+    repository.git({"switch", "--quiet", "--detach"});
+
+    EXPECT_FALSE(headIsOnBranch(findGit(), repository.dir().path()));
+    EXPECT_FALSE(headIsOnBranch(findGit(), app));
+}
+
+TEST(GitTest, ACleanWorkTreeHasNoUncommittedChanges) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+
+    EXPECT_FALSE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, UntrackedFilesAreNotUncommittedChanges) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.git({"config", "status.showUntrackedFiles", "all"});
+    repository.dir().write("untracked.txt", "new\n");
+
+    EXPECT_FALSE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, AnUnstagedChangeIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.dir().write("file.txt", "other\n");
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, AStagedChangeIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.dir().write("file.txt", "other\n");
+    repository.git({"add", "file.txt"});
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, AStagedNewFileIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.dir().write("new.txt", "new\n");
+    repository.git({"add", "new.txt"});
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, ADeletedTrackedFileIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    std::filesystem::remove(repository.dir().path() / "file.txt");
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, AChangeOutsideTheProjectRootIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: in app", "app/file.txt");
+    repository.commit("feat: in lib", "lib/file.txt");
+    repository.dir().write("lib/file.txt", "other\n");
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path() / "app"));
+}
+
+TEST(GitTest, ATagExistsWhateverItPointsAt) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/file.txt");
+    repository.tag("v1.0.0");
+    repository.git({"tag", "--no-sign", "-a", "-m", "release", "v2.0.0"});
+    repository.git({"tag", "--no-sign", "v3.0.0", "HEAD^{tree}"});
+
+    EXPECT_TRUE(tagExists(findGit(), repository.dir().path(), "v1.0.0"));
+    EXPECT_TRUE(tagExists(findGit(), repository.dir().path(), "v2.0.0"));
+    EXPECT_TRUE(tagExists(findGit(), repository.dir().path(), "v3.0.0"));
+    EXPECT_TRUE(tagExists(findGit(), repository.dir().path() / "app", "v1.0.0"));
+}
+
+TEST(GitTest, AMissingTagDoesNotExist) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v1.0.0-rc.1");
+
+    EXPECT_FALSE(tagExists(findGit(), repository.dir().path(), "v1.0.0"));
+}
+
+TEST(GitTest, ABranchWithTheTagsNameIsNotATag) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.git({"branch", "v1.0.0"});
+
+    EXPECT_FALSE(tagExists(findGit(), repository.dir().path(), "v1.0.0"));
+}
+
+TEST(GitTest, ReleaseChecksWithACorruptGitFileKeepGitsReason) {
+    const TestRepository isolated_configuration;
+    const TempDir dir;
+    dir.write(".git", "garbage\n");
+    const std::filesystem::path git = findGit();
+
+    const std::string shallow = errorOf([&] { isShallowClone(git, dir.path()); });
+    const std::string branch = errorOf([&] { headIsOnBranch(git, dir.path()); });
+    const std::string changes = errorOf([&] { hasUncommittedChanges(git, dir.path()); });
+    const std::string tag = errorOf([&] { tagExists(git, dir.path(), "v1.0.0"); });
+
+    EXPECT_TRUE(shallow.starts_with("git rev-parse failed: fatal: ")) << shallow;
+    EXPECT_TRUE(branch.starts_with("git symbolic-ref failed: fatal: ")) << branch;
+    EXPECT_TRUE(changes.starts_with("git status failed: fatal: ")) << changes;
+    EXPECT_TRUE(tag.starts_with("git show-ref failed: fatal: ")) << tag;
+}
+
 }  // namespace
 }  // namespace notch
