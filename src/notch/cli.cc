@@ -11,11 +11,13 @@
 #include <unordered_set>
 #include <vector>
 
+#include "notch/files.h"
 #include "notch/process.h"
 #include "notch/project.h"
 #include "notch/project_printer.h"
 #include "notch/runner.h"
 #include "notch/version.h"
+#include "notch/version_command.h"
 
 namespace notch {
 namespace {
@@ -32,7 +34,8 @@ constexpr std::string_view kUsage =
         "\n"
         "Subcommands:\n"
         "  project             print the Project as notch understands it\n"
-        "  run <target>...     run targets and their dependencies\n";
+        "  run <target>...     run targets and their dependencies\n"
+        "  version [--dry-run] bump the Version from Conventional Commits\n";
 
 int usageError(std::string_view message, std::ostream &err) {
     err << "notch: " << message << "\n\n"
@@ -127,6 +130,38 @@ int runRun(const std::optional<std::filesystem::path> &file, std::span<const std
     return runTargets(*project, targets, *shell, err);
 }
 
+// Today's date for the Changelog, or nullopt after writing why it can't be
+// read to err.
+std::optional<std::string> dateFor(std::ostream &err) {
+    try {
+        return localDate();
+    } catch (const std::exception &error) {
+        err << "notch: " << error.what() << '\n';
+        return std::nullopt;
+    }
+}
+
+// Runs `notch version [--dry-run]`: checks args, loads the Project, then
+// works out the next Version and writes it with its Changelog section.
+int runVersionSubcommand(const std::optional<std::filesystem::path> &file, std::span<const std::string_view> args,
+                         std::ostream &out, std::ostream &err) {
+    bool dry_run = false;
+    for (const std::string_view arg : args) {
+        if (arg != "--dry-run" || dry_run) return usageError("version takes only --dry-run, got '" + std::string(arg) + "'", err);
+
+        dry_run = true;
+    }
+
+    const std::optional<Project> project = loadProjectFor(file, err);
+    if (!project) return kExitProject;
+
+    // Without a date there is no Changelog section to write.
+    const std::optional<std::string> date = dateFor(err);
+    if (!date) return kExitWrite;
+
+    return runVersion(*project, dry_run, *date, writeFileAtomically, out, err);
+}
+
 }  // namespace
 
 int run(std::span<const std::string_view> args, std::ostream &out, std::ostream &err) {
@@ -172,6 +207,8 @@ int run(std::span<const std::string_view> args, std::ostream &out, std::ostream 
     }
 
     if (subcommand == "run") return runRun(file, rest, out, err);
+
+    if (subcommand == "version") return runVersionSubcommand(file, rest, out, err);
 
     return unknownArgument(subcommand, err);
 }
