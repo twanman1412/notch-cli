@@ -28,7 +28,7 @@ constexpr int kExitNothingToRelease = 4;
 constexpr int kExitGit = 5;
 
 // Exit code for `version` when notch.toml or CHANGELOG.md could not be
-// written.
+// written, or the local date could not be read.
 constexpr int kExitWrite = 6;
 
 // Exit code for `run` when a Step was ended by an interrupt (128 + SIGINT).

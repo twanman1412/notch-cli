@@ -40,8 +40,8 @@ struct StepResult {
 };
 
 // Thrown by runStep and runCaptured when the process can't be started or
-// waited for, and by findShell when no Shell can be found. what() is the
-// reason.
+// waited for, or its output can't be read, and by findShell when no Shell
+// can be found. what() is the reason.
 class StepStartError : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
