@@ -1,5 +1,6 @@
 #include "notch/process_support.h"
 
+#include <filesystem>
 #include <map>
 #include <string>
 #include <vector>
@@ -16,6 +17,7 @@ using Env = std::map<std::string, std::string>;
 
 const Shell kSh{ShellKind::kSh, R"(C:\Git\bin\sh.exe)"};
 const Shell kCmd{ShellKind::kCmd, R"(C:\Windows\system32\cmd.exe)"};
+const std::filesystem::path kGit = R"(C:\Git\cmd\git.exe)";
 
 TEST(ProcessSupportTest, MergeWithoutOverridesKeepsTheBase) {
     const Entries base = {"HOME=/home/me", "PATH=/bin"};
@@ -107,6 +109,48 @@ TEST(ProcessSupportTest, CmdCommandLinePassesTheStepUnchangedInsideQuotes) {
 
 TEST(ProcessSupportTest, CmdCommandLineQuotesAnEmptyStep) {
     EXPECT_EQ(windowsCommandLine(kCmd, ""), R"("C:\Windows\system32\cmd.exe" /d /s /c "")");
+}
+
+TEST(ProcessSupportTest, ProgramCommandLineWithoutArgumentsIsTheQuotedProgram) {
+    const Entries args;
+
+    EXPECT_EQ(windowsCommandLine(std::filesystem::path(R"(C:\Program Files\Git\cmd\git.exe)"), args), R"("C:\Program Files\Git\cmd\git.exe")");
+}
+
+TEST(ProcessSupportTest, ProgramCommandLineQuotesEveryArgument) {
+    const Entries args = {"log", "-z"};
+
+    EXPECT_EQ(windowsCommandLine(kGit, args), R"("C:\Git\cmd\git.exe" "log" "-z")");
+}
+
+TEST(ProcessSupportTest, ProgramCommandLineKeepsAnEmptyArgument) {
+    const Entries args = {"a", "", "b"};
+
+    EXPECT_EQ(windowsCommandLine(kGit, args), R"("C:\Git\cmd\git.exe" "a" "" "b")");
+}
+
+TEST(ProcessSupportTest, ProgramCommandLineKeepsAnArgumentWithSpacesWhole) {
+    const Entries args = {"two words", " "};
+
+    EXPECT_EQ(windowsCommandLine(kGit, args), R"("C:\Git\cmd\git.exe" "two words" " ")");
+}
+
+TEST(ProcessSupportTest, ProgramCommandLineEscapesQuotes) {
+    const Entries args = {R"(say "hi")", R"(a\"b)"};
+
+    EXPECT_EQ(windowsCommandLine(kGit, args), R"("C:\Git\cmd\git.exe" "say \"hi\"" "a\\\"b")");
+}
+
+TEST(ProcessSupportTest, ProgramCommandLineDoublesOnlyTrailingBackslashes) {
+    const Entries args = {R"(C:\a b\)", R"(c\\)"};
+
+    EXPECT_EQ(windowsCommandLine(kGit, args), R"("C:\Git\cmd\git.exe" "C:\a b\\" "c\\\\")");
+}
+
+TEST(ProcessSupportTest, ProgramCommandLineKeepsNewlines) {
+    const Entries args = {"one\ntwo\r\n"};
+
+    EXPECT_EQ(windowsCommandLine(kGit, args), "\"C:\\Git\\cmd\\git.exe\" \"one\ntwo\r\n\"");
 }
 
 }  // namespace
