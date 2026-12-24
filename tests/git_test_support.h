@@ -8,6 +8,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "notch/process.h"
@@ -88,6 +89,43 @@ public:
         }
 
         return hash;
+    }
+
+    // Installs an executable hook, such as "pre-commit", replacing any earlier
+    // one. script is what follows "#!/bin/sh\n". The hook is the file
+    // .git/hooks/<name>; remove that to uninstall it. Throws
+    // std::runtime_error when it can't be written.
+    void addHook(const std::string &name, std::string_view script) const {
+        const std::filesystem::path hook = dir_.write(std::filesystem::path(".git/hooks") / name, "#!/bin/sh\n" + std::string(script));
+        std::filesystem::permissions(hook, std::filesystem::perms::owner_exec, std::filesystem::perm_options::add);
+    }
+
+    // Clones HEAD's branch with --depth 1 through a file:// URL into folder,
+    // an absolute path that must be empty or missing, and sets the same user
+    // name and email there. The clone's remote is this repository, so
+    // "git fetch --unshallow --tags" works in it. Tags on commits other than
+    // HEAD are left out. Throws std::runtime_error when it fails.
+    void shallowCloneTo(const std::filesystem::path &folder) const {
+        // An absolute path starts with "/" on Unix, but with a drive on Windows.
+        std::string path = dir_.path().generic_string();
+        if (!path.starts_with('/')) {
+            path.insert(0, "/");
+        }
+
+        git({"clone", "--quiet", "--depth", "1", "file://" + path, folder.string()});
+        git({"-C", folder.string(), "config", "user.name", "Test"});
+        git({"-C", folder.string(), "config", "user.email", "test@example.com"});
+    }
+
+    // What HEAD is on, its commit, every ref with its object, and the index
+    // entries, as text. Equal before and after means that none of them
+    // changed. Works on a detached HEAD and without commits too. Only reads
+    // the repository. Throws std::runtime_error when git fails.
+    std::string state() const {
+        // The first command names HEAD's branch, or says that it is detached.
+        return git({"worktree", "list", "--porcelain"}) +
+               git({"for-each-ref", "--format=%(refname) %(objectname)"}) +
+               git({"ls-files", "--stage"});
     }
 
     // Puts the lightweight tag name on HEAD. Throws std::runtime_error when it
