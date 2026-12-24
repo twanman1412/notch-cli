@@ -3,14 +3,19 @@
 
 // Header-only helpers shared by the tests.
 
+#include <stdlib.h>
+
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace notch {
 
@@ -101,6 +106,62 @@ public:
 
 private:
     std::filesystem::path previous_;
+};
+
+// Sets a variable in the test process's environment, or unsets it, for as
+// long as it lives, then restores its old value, or unsets it when it had
+// none. Programs started meanwhile see the change. Not for use while another
+// thread reads or changes the environment. Several for the same name must be
+// destroyed in reverse order, as local variables and members are.
+class ScopedEnvironmentVariable {
+public:
+    // Sets name to value, or unsets it when value is std::nullopt. On Windows
+    // an empty value unsets it too, since a variable can't be empty there.
+    // Throws std::runtime_error when the environment can't be read or changed.
+    ScopedEnvironmentVariable(std::string name, const std::optional<std::string> &value)
+        : name_(std::move(name)), previous_(read(name_)) {
+        if (!assign(name_, value)) throw std::runtime_error("cannot change the environment variable " + name_);
+    }
+
+    ScopedEnvironmentVariable(const ScopedEnvironmentVariable &) = delete;
+    ScopedEnvironmentVariable &operator=(const ScopedEnvironmentVariable &) = delete;
+
+    ~ScopedEnvironmentVariable() { assign(name_, previous_); }
+
+private:
+    // The value of name, or std::nullopt when it is not set.
+    static std::optional<std::string> read(const std::string &name) {
+#ifdef _WIN32
+        char *value = nullptr;
+        std::size_t size = 0;
+        if (_dupenv_s(&value, &size, name.c_str()) != 0) throw std::runtime_error("cannot read the environment variable " + name);
+        if (value == nullptr) return std::nullopt;
+
+        std::string copy(value);
+        free(value);
+        return copy;
+#else
+        const char *value = getenv(name.c_str());
+        if (value == nullptr) return std::nullopt;
+
+        return std::string(value);
+#endif
+    }
+
+    // Sets or unsets name. Returns whether it worked.
+    static bool assign(const std::string &name, const std::optional<std::string> &value) {
+#ifdef _WIN32
+        // An empty value removes the variable.
+        return _putenv_s(name.c_str(), value ? value->c_str() : "") == 0;
+#else
+        if (!value) return unsetenv(name.c_str()) == 0;
+
+        return setenv(name.c_str(), value->c_str(), 1) == 0;
+#endif
+    }
+
+    std::string name_;
+    std::optional<std::string> previous_;
 };
 
 }  // namespace notch

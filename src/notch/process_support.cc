@@ -6,6 +6,7 @@
 #include <iterator>
 #include <map>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -108,6 +109,10 @@ std::string windowsCommandLine(const Shell &shell, std::string_view step) {
     if (shell.kind == ShellKind::kCmd) return program + " /d /s /c \"" + std::string(step) + "\"";
 
     return program + " -c " + quoteArgument(step);
+}
+
+std::string windowsCommandLine(const std::filesystem::path & /*program*/, std::span<const std::string> /*args*/) {
+    throw std::logic_error("not implemented");
 }
 
 }  // namespace notch

@@ -15,6 +15,9 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
+#include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -276,6 +279,15 @@ StepResult runStep(const Shell &shell, std::string_view step, const std::filesys
     if (exit_code == kControlCExit) return StepResult{StepResult::End::kInterrupted, 0};
 
     return StepResult{StepResult::End::kExited, static_cast<int>(exit_code)};
+}
+
+std::optional<std::filesystem::path> findOnPath(std::string_view /*name*/) {
+    throw std::logic_error("not implemented");
+}
+
+CapturedResult runCaptured(const std::filesystem::path & /*program*/, std::span<const std::string> /*args*/,
+                           const std::filesystem::path & /*cwd*/) {
+    throw std::logic_error("not implemented");
 }
 
 }  // namespace notch

@@ -10,6 +10,9 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <optional>
+#include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -210,6 +213,15 @@ StepResult runStep(const Shell &shell, std::string_view step, const std::filesys
     if (failed) throw StepStartError(arguments[0] + ": " + errorText(failure.error));
 
     return resultOf(status);
+}
+
+std::optional<std::filesystem::path> findOnPath(std::string_view /*name*/) {
+    throw std::logic_error("not implemented");
+}
+
+CapturedResult runCaptured(const std::filesystem::path & /*program*/, std::span<const std::string> /*args*/,
+                           const std::filesystem::path & /*cwd*/) {
+    throw std::logic_error("not implemented");
 }
 
 }  // namespace notch

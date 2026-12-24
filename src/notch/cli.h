@@ -19,6 +19,18 @@ constexpr int kExitUsage = 2;
 // Exit code for any Project file problem, including no Project file found.
 constexpr int kExitProject = 3;
 
+// Exit code for `version` when no commit since the Version tag asks for a
+// Bump. Nothing was written.
+constexpr int kExitNothingToRelease = 4;
+
+// Exit code for `version` when git is missing, the Project is not in a
+// repository, the repository has no commits, or a git command failed.
+constexpr int kExitGit = 5;
+
+// Exit code for `version` when notch.toml or CHANGELOG.md could not be
+// written.
+constexpr int kExitWrite = 6;
+
 // Exit code for `run` when a Step was ended by an interrupt (128 + SIGINT).
 constexpr int kExitInterrupted = 130;
 
@@ -33,7 +45,10 @@ constexpr int kExitInterrupted = 130;
 // missing, unreadable or invalid. The run subcommand runs Targets and their
 // Dependencies, writing its echo and failure lines to err, and returns
 // kExitTargetFailed when a Step fails or cannot be started, and
-// kExitInterrupted when a Step was ended by an interrupt.
+// kExitInterrupted when a Step was ended by an interrupt. The version
+// subcommand works out the next Version and writes it with its Changelog
+// section, and returns kExitNothingToRelease, kExitGit or kExitWrite when it
+// cannot.
 int run(std::span<const std::string_view> args, std::ostream &out, std::ostream &err);
 
 }  // namespace notch

@@ -11,19 +11,26 @@ set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 add_executable(notch_tests
+    changelog_test.cc
     cli_test.cc
     dependency_graph_test.cc
     discovery_test.cc
+    files_test.cc
+    git_test.cc
     project_command_test.cc
     project_loader_test.cc
     project_printer_test.cc
     project_rules_test.cc
     project_test.cc
+    project_version_test.cc
     process_support_test.cc
     run_command_test.cc
     run_end_to_end_test.cc
     run_order_test.cc
     runner_test.cc
+    version_command_test.cc
+    version_end_to_end_test.cc
+    versioning_test.cc
 )
 if(WIN32)
     target_sources(notch_tests PRIVATE process_windows_test.cc)
