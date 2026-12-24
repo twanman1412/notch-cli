@@ -1,6 +1,6 @@
 {
   "name": "notch",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Project-agnostic project manager: run targets and version automatically from Conventional Commits",
   "license": "MIT",
