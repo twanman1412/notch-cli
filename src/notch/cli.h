@@ -24,12 +24,18 @@ constexpr int kExitProject = 3;
 constexpr int kExitNothingToRelease = 4;
 
 // Exit code for `version` when git is missing, the Project is not in a
-// repository, the repository has no commits, or a git command failed.
+// repository, the repository has no commits, or a git command failed, also
+// when `version --release` can't commit or tag.
 constexpr int kExitGit = 5;
 
 // Exit code for `version` when notch.toml or CHANGELOG.md could not be
 // written, or the local date could not be read.
 constexpr int kExitWrite = 6;
+
+// Exit code for `version --release` when a release check failed: a shallow
+// clone, a detached HEAD, uncommitted changes to tracked files, or a tag for
+// the new Version that already exists. Nothing was written.
+constexpr int kExitReleaseRefused = 7;
 
 // Exit code for `run` when a Step was ended by an interrupt (128 + SIGINT).
 constexpr int kExitInterrupted = 130;
@@ -47,7 +53,8 @@ constexpr int kExitInterrupted = 130;
 // kExitTargetFailed when a Step fails or cannot be started, and
 // kExitInterrupted when a Step was ended by an interrupt. The version
 // subcommand works out the next Version and writes it with its Changelog
-// section, and returns kExitNothingToRelease, kExitGit or kExitWrite when it
+// section, and with --release also commits and tags them. It returns
+// kExitNothingToRelease, kExitGit, kExitWrite or kExitReleaseRefused when it
 // cannot.
 int run(std::span<const std::string_view> args, std::ostream &out, std::ostream &err);
 

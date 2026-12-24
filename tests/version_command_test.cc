@@ -33,7 +33,7 @@ struct Result {
 Result runWith(const Project &project, bool dry_run, const FileWriter &write_file) {
     std::ostringstream out;
     std::ostringstream err;
-    const int exit_code = runVersion(project, dry_run, kDate, write_file, out, err);
+    const int exit_code = runVersion(project, VersionOptions{.dry_run = dry_run}, kDate, write_file, out, err);
 
     return {exit_code, out.str(), err.str()};
 }
@@ -408,7 +408,7 @@ TEST_F(VersionCommandTest, TheVersionLineIsPrintedBeforeTheFirstWrite) {
         }
     };
 
-    runVersion(loadProject(projectFile()), false, kDate, write_file, output, output);
+    runVersion(loadProject(projectFile()), VersionOptions{}, kDate, write_file, output, output);
 
     EXPECT_EQ(printed, "0.1.0 -> 0.2.0\n");
 }
@@ -418,7 +418,7 @@ TEST_F(VersionCommandTest, DryRunNamesSkippedCommitsBeforeTheVersionLine) {
     repository_.commit("feat: a");
     std::ostringstream output;
 
-    runVersion(loadProject(projectFile()), true, kDate, writeFileAtomically, output, output);
+    runVersion(loadProject(projectFile()), VersionOptions{.dry_run = true}, kDate, writeFileAtomically, output, output);
 
     EXPECT_TRUE(output.str().starts_with("notch: skipping " + hash7(skipped) + ": not a Conventional Commit: wip\n0.1.0 -> 0.2.0\n")) << output.str();
 }

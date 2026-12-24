@@ -159,7 +159,7 @@ int runVersionSubcommand(const std::optional<std::filesystem::path> &file, std::
     const std::optional<std::string> date = dateFor(err);
     if (!date) return kExitWrite;
 
-    return runVersion(*project, dry_run, *date, writeFileAtomically, out, err);
+    return runVersion(*project, VersionOptions{.dry_run = dry_run}, *date, writeFileAtomically, out, err);
 }
 
 }  // namespace

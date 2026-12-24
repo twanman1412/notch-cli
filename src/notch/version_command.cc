@@ -153,8 +153,8 @@ std::string localDate() {
     return std::string(date.data(), length);
 }
 
-int runVersion(const Project &project, bool dry_run, std::string_view date, const FileWriter &write_file,
-               std::ostream &out, std::ostream &err) {
+int runVersion(const Project &project, const VersionOptions &options, std::string_view date,
+               const FileWriter &write_file, std::ostream &out, std::ostream &err) {
     History history;
     try {
         history = readHistory(project);
@@ -163,7 +163,7 @@ int runVersion(const Project &project, bool dry_run, std::string_view date, cons
         return kExitGit;
     }
 
-    const std::vector<ConventionalCommit> commits = parseCommits(history.commits, dry_run, err);
+    const std::vector<ConventionalCommit> commits = parseCommits(history.commits, options.dry_run, err);
     const Bump bump = highestBump(commits);
     if (bump == Bump::kNone) {
         err << "notch: no releasable commits since " << history.since.value_or("the first commit") << '\n';
@@ -174,7 +174,7 @@ int runVersion(const Project &project, bool dry_run, std::string_view date, cons
     const std::string section = changelogSection(new_version, date, commits);
 
     out << project.version << " -> " << new_version << '\n';
-    if (dry_run) {
+    if (options.dry_run) {
         out << '\n'
             << section;
         return kExitOk;
