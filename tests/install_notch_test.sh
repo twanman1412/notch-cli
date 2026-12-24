@@ -412,6 +412,16 @@ test_a_notch_that_crashes_is_not_installed() {
     assert_failed 'the downloaded notch does not run on this machine'
 }
 
+test_an_unusable_temporary_folder_is_reported() {
+    release 1.0.0
+    install_old_notch
+
+    TMPDIR=$PWD/missing run_install
+
+    assert_failed 'cannot create a temporary folder'
+    [[ ! -e missing ]] || fail "it created the missing folder"
+}
+
 test_an_install_folder_that_cannot_be_created_is_reported() {
     release 1.0.0
     echo 'a file' > file

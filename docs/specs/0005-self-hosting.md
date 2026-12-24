@@ -176,11 +176,14 @@ and `NX_*` variable in the workflows, and the Node and Nx entries in
   comes from the same release as the archive.
 - **Assumption:** `make dev` goes away without a replacement, because `notch run`
   can't pass arguments on. Run `./build/debug/notch` after `notch run build`.
-- **Other install failures.** The script has two more reasons besides the table:
-  `cannot unpack <archive>`, and `cannot install in <folder>` when the folder can't
+- **Other install failures.** The script has three more reasons besides the table:
+  `cannot create a temporary folder`, when `TMPDIR` can't be used;
+  `cannot unpack <archive>`; and `cannot install in <folder>`, when the folder can't
   be created or written, or a running notch can't be replaced on Windows. A missing
   `.sha256` file is `cannot download <url>`. An unknown platform is refused before
   anything is downloaded.
+- **Windows unpacks with its own `System32/tar.exe`**, because GitHub's Windows
+  runner has no `unzip`.
 - **How the Version is read.** CMake and the scripts look for the one line
   `version = "<Version>"` in `notch.toml`, since neither has a TOML parser.
   `notch version` keeps that form. `notch --version` prints the whole Version, a
@@ -189,6 +192,9 @@ and `NX_*` variable in the workflows, and the Node and Nx entries in
   is set first, so on a platform without an archive that part still works.
 - **CI installs notch in a temporary folder** through `NOTCH_INSTALL_DIR`, because
   one path then works on every runner, Windows included.
+- **The `tag` job can be rerun.** It reuses a Version tag that is on the same
+  commit, and fails when the tag marks another commit. It creates the draft only
+  when the tag has no GitHub release yet.
 - **Known limitation: a failed archive build holds up the rest.** The release stays
   a draft and `develop` gets no back-merge. Rerun the failed jobs before
   merging more into `develop`; until then `develop` still has the old Version, and
