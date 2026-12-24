@@ -198,7 +198,7 @@ Test-first, per the `tdd` skill. `ctest` below means
   (only the squash commit is listed), a worktree, `log.follow` and `log.showSignature` set in
   the repository's config, no `git` on the `PATH`, a corrupt `.git`.
 - **Verify:** `make build && ctest -R '^Git'`
-- [ ] Done
+- [x] Done
 
 ### D. Commits parsed, and the next Version worked out
 
