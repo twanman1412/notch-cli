@@ -424,8 +424,9 @@ test_a_notch_that_cannot_be_replaced_is_reported() {
 passed=0
 failed=0
 for test in $(declare -F | sed -n 's/^declare -f \(test_.*\)$/\1/p'); do
-    if [[ $test == *shasum* ]] && ! command -v shasum > /dev/null ||
-        [[ $test == *zip* ]] && ! command -v unzip > /dev/null; then
+    # The braces matter: in the shell, && and || have the same precedence.
+    if { [[ $test == *shasum* ]] && ! command -v shasum > /dev/null; } ||
+        { [[ $test == *zip* ]] && ! command -v unzip > /dev/null; }; then
         echo "skip $test"
         continue
     fi
