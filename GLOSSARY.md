@@ -87,7 +87,7 @@ Changelog section, then tagging that commit. Pushing it, or publishing it on a
 git host, is not part of a Release.
 
 - **Avoid:** publish, deploy, GitHub release (a page on the git host made from a Release)
-- **In code:** none yet (spec 0004)
+- **In code:** `VersionOptions::release`, `runVersion` in `src/notch/version_command.h`
 - **See also:** [Bump](#bump), [Version](#version), [Version tag](#version-tag)
 
 ## Run order
