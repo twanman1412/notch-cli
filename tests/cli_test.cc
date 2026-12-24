@@ -55,7 +55,11 @@ TEST(CliTest, UsageListsTheProjectSubcommand) {
 TEST(CliTest, UsageListsTheVersionSubcommand) {
     const Result result = runNotch({"--help"});
 
-    EXPECT_NE(result.out.find("\n  version [--dry-run] bump the Version from Conventional Commits\n"), std::string::npos) << result.out;
+    EXPECT_TRUE(result.out.ends_with(
+            "\n  version [--dry-run] [--release]\n"
+            "                      bump the Version from Conventional Commits;\n"
+            "                      --release also commits and tags it\n"))
+            << result.out;
 }
 
 TEST(CliTest, NoArgumentsPrintsUsage) {
@@ -130,12 +134,12 @@ TEST(CliTest, ProjectWithAnExtraArgumentFailsWithAUsageError) {
 }
 
 TEST(CliTest, VersionWithAnUnknownArgumentFailsWithAUsageError) {
-    for (const std::string_view argument : {"extra", "", "--help", "--dry-run=yes"}) {
+    for (const std::string_view argument : {"extra", "", "--help", "--dry-run=yes", "--release=yes"}) {
         const Result result = runNotch({"version", argument});
 
         EXPECT_EQ(result.exit_code, kExitUsage) << argument;
         EXPECT_EQ(result.out, "") << argument;
-        EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run, got '" + std::string(argument) + "'\n\nUsage: notch")) << result.err;
+        EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run and --release, got '" + std::string(argument) + "'\n\nUsage: notch")) << result.err;
     }
 }
 
@@ -144,7 +148,7 @@ TEST(CliTest, VersionWithAnArgumentAfterDryRunNamesThatArgument) {
 
     EXPECT_EQ(result.exit_code, kExitUsage);
     EXPECT_EQ(result.out, "");
-    EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run, got 'extra'\n\nUsage: notch")) << result.err;
+    EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run and --release, got 'extra'\n\nUsage: notch")) << result.err;
 }
 
 TEST(CliTest, VersionWithDryRunTwiceFailsWithAUsageError) {
@@ -152,7 +156,50 @@ TEST(CliTest, VersionWithDryRunTwiceFailsWithAUsageError) {
 
     EXPECT_EQ(result.exit_code, kExitUsage);
     EXPECT_EQ(result.out, "");
-    EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run, got '--dry-run'\n\nUsage: notch")) << result.err;
+    EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run and --release, got '--dry-run'\n\nUsage: notch")) << result.err;
+}
+
+TEST(CliTest, VersionWithAnArgumentAfterReleaseNamesThatArgument) {
+    const Result result = runNotch({"version", "--release", "extra"});
+
+    EXPECT_EQ(result.exit_code, kExitUsage);
+    EXPECT_EQ(result.out, "");
+    EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run and --release, got 'extra'\n\nUsage: notch")) << result.err;
+}
+
+TEST(CliTest, VersionWithReleaseTwiceFailsWithAUsageError) {
+    const std::vector<std::vector<std::string_view>> command_lines = {
+            {"version", "--release", "--release"},
+            {"version", "--release", "--dry-run", "--release"},
+    };
+
+    for (const std::vector<std::string_view> &command_line : command_lines) {
+        const Result result = runNotch(command_line);
+
+        EXPECT_EQ(result.exit_code, kExitUsage);
+        EXPECT_EQ(result.out, "");
+        EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run and --release, got '--release'\n\nUsage: notch")) << result.err;
+    }
+}
+
+// Accepted flags get as far as loading the Project, which fails here.
+TEST(CliTest, VersionAcceptsDryRunAndReleaseInAnyOrder) {
+    const TempDir dir;
+    const std::string file = dir.write("notch.toml", kInvalidProjectFile).string();
+    const std::vector<std::vector<std::string_view>> command_lines = {
+            {"--file", file, "version", "--dry-run"},
+            {"--file", file, "version", "--release"},
+            {"--file", file, "version", "--dry-run", "--release"},
+            {"--file", file, "version", "--release", "--dry-run"},
+    };
+
+    for (const std::vector<std::string_view> &command_line : command_lines) {
+        const Result result = runNotch(command_line);
+
+        EXPECT_EQ(result.exit_code, kExitProject) << result.err;
+        EXPECT_EQ(result.out, "");
+        EXPECT_TRUE(result.err.starts_with(file + ":1:")) << result.err;
+    }
 }
 
 TEST(CliTest, VersionChecksItsArgumentsBeforeLoadingTheProject) {
@@ -162,7 +209,7 @@ TEST(CliTest, VersionChecksItsArgumentsBeforeLoadingTheProject) {
     const Result result = runNotch({"--file", file, "version", "extra"});
 
     EXPECT_EQ(result.exit_code, kExitUsage);
-    EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run, got 'extra'\n")) << result.err;
+    EXPECT_TRUE(result.err.starts_with("notch: version takes only --dry-run and --release, got 'extra'\n")) << result.err;
 }
 
 TEST(CliTest, VersionWithAnInvalidProjectFilePrintsItsDiagnostics) {

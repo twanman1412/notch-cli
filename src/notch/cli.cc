@@ -35,7 +35,9 @@ constexpr std::string_view kUsage =
         "Subcommands:\n"
         "  project             print the Project as notch understands it\n"
         "  run <target>...     run targets and their dependencies\n"
-        "  version [--dry-run] bump the Version from Conventional Commits\n";
+        "  version [--dry-run] [--release]\n"
+        "                      bump the Version from Conventional Commits;\n"
+        "                      --release also commits and tags it\n";
 
 int usageError(std::string_view message, std::ostream &err) {
     err << "notch: " << message << "\n\n"
@@ -141,15 +143,20 @@ std::optional<std::string> dateFor(std::ostream &err) {
     }
 }
 
-// Runs `notch version [--dry-run]`: checks args, loads the Project, then
-// works out the next Version and writes it with its Changelog section.
+// Runs `notch version [--dry-run] [--release]`: checks args, loads the
+// Project, then works out the next Version and writes it with its Changelog
+// section. With --release, also commits and tags them.
 int runVersionSubcommand(const std::optional<std::filesystem::path> &file, std::span<const std::string_view> args,
                          std::ostream &out, std::ostream &err) {
-    bool dry_run = false;
+    VersionOptions options;
     for (const std::string_view arg : args) {
-        if (arg != "--dry-run" || dry_run) return usageError("version takes only --dry-run, got '" + std::string(arg) + "'", err);
-
-        dry_run = true;
+        if (arg == "--dry-run" && !options.dry_run) {
+            options.dry_run = true;
+        } else if (arg == "--release" && !options.release) {
+            options.release = true;
+        } else {
+            return usageError("version takes only --dry-run and --release, got '" + std::string(arg) + "'", err);
+        }
     }
 
     const std::optional<Project> project = loadProjectFor(file, err);
@@ -159,7 +166,7 @@ int runVersionSubcommand(const std::optional<std::filesystem::path> &file, std::
     const std::optional<std::string> date = dateFor(err);
     if (!date) return kExitWrite;
 
-    return runVersion(*project, VersionOptions{.dry_run = dry_run}, *date, writeFileAtomically, out, err);
+    return runVersion(*project, options, *date, writeFileAtomically, out, err);
 }
 
 }  // namespace
