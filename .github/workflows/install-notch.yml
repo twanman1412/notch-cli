@@ -28,18 +28,6 @@ jobs:
       EXECUTABLE: ${{ matrix.executable }}
     steps:
       - uses: actions/checkout@v7
-      - name: Show how unzip behaves
-        if: runner.os == 'Windows'
-        run: |
-          set +e
-          type -a unzip tar curl
-          unzip -v | head -n 3
-          dir=$(mktemp -d "${TMPDIR:-/tmp}/try.XXXXXX")
-          archive=notch-v0.0.1-windows-x86_64
-          curl -fsL -o "$dir/$archive.zip" "https://github.com/twanman1412/notch-cli/releases/download/v0.0.1/$archive.zip"
-          unzip "$dir/$archive.zip" -d "$dir" < /dev/null
-          echo "unzip exited $?"
-          ls -lAR "$dir"
       - name: Install twice without variables
         run: |
           uname -sm
