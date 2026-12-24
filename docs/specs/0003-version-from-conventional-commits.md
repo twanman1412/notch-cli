@@ -278,6 +278,34 @@ Names and meaning. The plan freezes exact signatures.
 - **Assumption:** the Changelog is written with `\n` line endings, whatever
   the existing file uses.
 - **Assumption:** an existing section for the same Version isn't detected.
+- **Interpretation:** "with stdin closed" means the child reads an empty stdin
+  (`/dev/null`, `NUL`). A truly closed descriptor could be reused by a file git opens.
+- **Interpretation:** `findOnPath` skips empty `PATH` entries, and on Windows
+  looks for `<name>.exe` only. `runCaptured` reports a death by signal as
+  `128 + signal`, and leaves notch's own signal handling alone: nothing has
+  been written yet, so Ctrl-C may simply end notch.
+- **Interpretation:** when `git rev-parse` fails but the Project root or a
+  parent holds `.git`, the message is `git rev-parse failed: ...`, not
+  `... is not in a git repository`. It keeps git's reason, such as dubious ownership.
+- **Interpretation:** when git can't be started, or fails without writing to
+  stderr, the text after `failed: ` is the start error or `exit code <n>`.
+- **Interpretation:** notch overrides the user's `log.follow`,
+  `log.showSignature` and log encoding settings, which would change the
+  commits listed or mix other text into the output.
+- **Interpretation:** a trailing `\r` is not part of a message line, and a line
+  of only whitespace is blank. When a commit has several breaking footers, their
+  notes are joined with one space.
+- **Interpretation:** subjects, scopes and notes go into the Changelog
+  verbatim, without Markdown escaping.
+- **Interpretation:** the blank line that ends a Changelog section is part of
+  it, so `--dry-run` prints it too. A section appended at the end adds only the
+  newlines needed for one blank line before it, and none to an empty file.
+- **Interpretation:** when `CHANGELOG.md` or `notch.toml` can't be read in the
+  write step, that is reported as `cannot write` as well. `--dry-run` never
+  opens `CHANGELOG.md`. The `<old> -> <new>` line is printed before writing, so
+  it also appears when a write fails.
+- **Interpretation:** a write follows symlinks and replaces the file they lead
+  to, and keeps the original file's permissions.
 
 ## Acceptance criteria
 
