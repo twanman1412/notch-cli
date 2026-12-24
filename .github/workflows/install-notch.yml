@@ -1,0 +1,48 @@
+name: Install script
+
+# Temporary: tries scripts/install-notch.sh for real on every released platform.
+# Removed again before this branch lands.
+
+on:
+  push:
+    branches: [build/self-hosting]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, executable: notch }
+          - { os: ubuntu-24.04-arm, executable: notch }
+          - { os: macos-latest, executable: notch }
+          - { os: windows-latest, executable: notch.exe }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      EXECUTABLE: ${{ matrix.executable }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install twice without variables
+        run: |
+          uname -sm
+          bash scripts/install-notch.sh
+          bash scripts/install-notch.sh
+          ls -lA ~/.local/bin
+          test -f ~/.local/bin/"$EXECUTABLE"
+          test "$(~/.local/bin/"$EXECUTABLE" --version)" = "notch 0.0.1"
+      - name: Install twice in a new NOTCH_INSTALL_DIR
+        env:
+          NOTCH_INSTALL_DIR: ${{ runner.temp }}/new folder/bin
+        run: |
+          test ! -e "$NOTCH_INSTALL_DIR"
+          bash scripts/install-notch.sh
+          bash scripts/install-notch.sh
+          ls -lA "$NOTCH_INSTALL_DIR"
+          test "$(ls -A "$NOTCH_INSTALL_DIR")" = "$EXECUTABLE"
+          test "$("$NOTCH_INSTALL_DIR/$EXECUTABLE" --version)" = "notch 0.0.1"
