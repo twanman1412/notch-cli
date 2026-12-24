@@ -85,7 +85,9 @@ bool isUnderGitEntry(const std::filesystem::path &folder) {
 
 // text without its final newline. Unlike firstLine, it keeps a newline inside a path.
 std::string withoutFinalNewline(std::string text) {
-    if (text.ends_with('\n')) text.pop_back();
+    if (text.ends_with('\n')) {
+        text.pop_back();
+    }
 
     return text;
 }
