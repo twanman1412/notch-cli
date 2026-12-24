@@ -1,6 +1,384 @@
 #include "notch/git.h"
 
+#include <algorithm>
+#include <filesystem>
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
 #include <gtest/gtest.h>
 
 #include "git_test_support.h"
 #include "test_support.h"
+
+namespace notch {
+namespace {
+
+// The message of the GitError that action throws, or "no GitError".
+std::string errorOf(const std::function<void()> &action) {
+    try {
+        action();
+    } catch (const GitError &error) {
+        return error.what();
+    }
+
+    return "no GitError";
+}
+
+std::vector<std::string> messagesOf(const std::vector<Commit> &commits) {
+    std::vector<std::string> messages;
+    for (const Commit &commit : commits) {
+        messages.push_back(commit.message);
+    }
+
+    return messages;
+}
+
+using Messages = std::vector<std::string>;
+
+TEST(GitTest, FindGitReturnsAnAbsolutePath) {
+    const std::filesystem::path git = findGit();
+
+    EXPECT_TRUE(git.is_absolute());
+    EXPECT_EQ(git.stem(), std::filesystem::path("git"));
+}
+
+TEST(GitTest, FindGitWithoutGitOnThePathThrows) {
+    const TempDir empty;
+    const ScopedEnvironmentVariable path("PATH", empty.path().string());
+
+    EXPECT_EQ(errorOf([] { findGit(); }), "git not found on PATH");
+}
+
+TEST(GitTest, RequireWorkTreeAcceptsTheTopFolderAndASubfolder) {
+    const TestRepository repository;
+    const std::filesystem::path subfolder = repository.dir().mkdir("app/deep");
+
+    EXPECT_NO_THROW(requireWorkTree(findGit(), repository.dir().path()));
+    EXPECT_NO_THROW(requireWorkTree(findGit(), subfolder));
+}
+
+TEST(GitTest, RequireWorkTreeOutsideARepositoryThrows) {
+    const TestRepository isolated_configuration;
+    const TempDir outside;
+
+    EXPECT_EQ(errorOf([&] { requireWorkTree(findGit(), outside.path()); }),
+              outside.path().string() + " is not in a git repository");
+}
+
+TEST(GitTest, RequireWorkTreeInABareRepositoryThrows) {
+    const TestRepository repository;
+    const TempDir bare;
+    repository.git({"init", "--quiet", "--bare", bare.path().string()});
+
+    EXPECT_EQ(errorOf([&] { requireWorkTree(findGit(), bare.path()); }),
+              bare.path().string() + " is not in a git repository");
+}
+
+TEST(GitTest, RequireWorkTreeInsideTheGitFolderThrows) {
+    const TestRepository repository;
+    const std::filesystem::path git_folder = repository.dir().path() / ".git";
+
+    EXPECT_EQ(errorOf([&] { requireWorkTree(findGit(), git_folder); }),
+              git_folder.string() + " is not in a git repository");
+}
+
+TEST(GitTest, RequireWorkTreeWithACorruptGitFileKeepsGitsReason) {
+    const TestRepository isolated_configuration;
+    const TempDir dir;
+    dir.write(".git", "garbage\n");
+    const std::filesystem::path subfolder = dir.mkdir("app");
+
+    for (const std::filesystem::path &root : {dir.path(), subfolder}) {
+        const std::string error = errorOf([&] { requireWorkTree(findGit(), root); });
+
+        EXPECT_TRUE(error.starts_with("git rev-parse failed: fatal: ")) << error;
+        EXPECT_EQ(error.find_first_of("\r\n"), std::string::npos) << error;
+    }
+}
+
+TEST(GitTest, RequireWorkTreeWithACorruptGitFolderKeepsGitsReason) {
+    const TestRepository isolated_configuration;
+    const TempDir dir;
+    dir.mkdir(".git");
+
+    const std::string error = errorOf([&] { requireWorkTree(findGit(), dir.path()); });
+
+    EXPECT_TRUE(error.starts_with("git rev-parse failed: fatal: ")) << error;
+}
+
+TEST(GitTest, AGitThatCannotStartIsAGitError) {
+    const TempDir dir;
+    const std::filesystem::path missing = dir.path() / "missing";
+    const std::string prefix = "git rev-parse failed: ";
+
+    const std::string error = errorOf([&] { requireWorkTree(missing, dir.path()); });
+
+    EXPECT_TRUE(error.starts_with(prefix)) << error;
+    EXPECT_GT(error.size(), prefix.size());
+}
+
+#ifndef _WIN32
+TEST(GitTest, AFailureWithoutStderrNamesTheExitCode) {
+    const TempDir dir;
+    const std::filesystem::path silent = dir.write("git", "#!/bin/sh\nexit 3\n");
+    std::filesystem::permissions(silent, std::filesystem::perms::owner_all);
+
+    EXPECT_EQ(errorOf([&] { requireCommits(silent, dir.path()); }), "git rev-parse failed: exit code 3");
+}
+#endif
+
+TEST(GitTest, RequireCommitsAcceptsARepositoryWithACommit) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+
+    EXPECT_NO_THROW(requireCommits(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, RequireCommitsWithoutCommitsThrows) {
+    const TestRepository repository;
+
+    EXPECT_EQ(errorOf([&] { requireCommits(findGit(), repository.dir().path()); }), "the repository has no commits");
+}
+
+TEST(GitTest, RequireCommitsWithACorruptGitFileKeepsGitsReason) {
+    const TestRepository isolated_configuration;
+    const TempDir dir;
+    dir.write(".git", "garbage\n");
+
+    const std::string error = errorOf([&] { requireCommits(findGit(), dir.path()); });
+
+    EXPECT_TRUE(error.starts_with("git rev-parse failed: fatal: ")) << error;
+}
+
+TEST(GitTest, LightweightAndAnnotatedTagsNameACommit) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v1.0.0");
+    repository.git({"tag", "--no-sign", "-a", "-m", "release", "v2.0.0"});
+
+    EXPECT_TRUE(tagNamesCommit(findGit(), repository.dir().path(), "v1.0.0"));
+    EXPECT_TRUE(tagNamesCommit(findGit(), repository.dir().path(), "v2.0.0"));
+}
+
+TEST(GitTest, AMissingTagDoesNotNameACommit) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v0.0.9");
+
+    EXPECT_FALSE(tagNamesCommit(findGit(), repository.dir().path(), "v0.1.0"));
+}
+
+TEST(GitTest, ABranchWithTheTagsNameDoesNotNameACommit) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.git({"branch", "v1.0.0"});
+
+    EXPECT_FALSE(tagNamesCommit(findGit(), repository.dir().path(), "v1.0.0"));
+}
+
+TEST(GitTest, ATagOnATreeDoesNotNameACommit) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.git({"tag", "--no-sign", "v1.0.0", "HEAD^{tree}"});
+
+    EXPECT_FALSE(tagNamesCommit(findGit(), repository.dir().path(), "v1.0.0"));
+}
+
+TEST(GitTest, TagNamesCommitWithACorruptGitFileThrows) {
+    const TestRepository isolated_configuration;
+    const TempDir dir;
+    dir.write(".git", "garbage\n");
+
+    const std::string error = errorOf([&] { tagNamesCommit(findGit(), dir.path(), "v1.0.0"); });
+
+    EXPECT_TRUE(error.starts_with("git rev-parse failed: fatal: ")) << error;
+}
+
+TEST(GitTest, CommitsSinceNothingListsEveryCommitNewestFirst) {
+    const TestRepository repository;
+    const std::string first = repository.commit("feat: a");
+    const std::string second = repository.commit("fix: b");
+    const std::string third = repository.commit("docs: c");
+
+    const std::vector<Commit> commits = commitsSince(findGit(), repository.dir().path(), std::nullopt);
+
+    ASSERT_EQ(commits.size(), 3u);
+    EXPECT_EQ(commits[0].hash, third);
+    EXPECT_EQ(commits[1].hash, second);
+    EXPECT_EQ(commits[2].hash, first);
+    EXPECT_EQ(messagesOf(commits), (Messages{"docs: c", "fix: b", "feat: a"}));
+}
+
+TEST(GitTest, CommitsSinceATagLeavesOutTheTaggedCommitAndOlder) {
+    const TestRepository repository;
+    repository.commit("feat!: x");
+    repository.commit("feat: tagged");
+    repository.tag("v0.1.0");
+    repository.commit("fix: y");
+
+    const std::vector<Commit> commits = commitsSince(findGit(), repository.dir().path(), "v0.1.0");
+
+    EXPECT_EQ(messagesOf(commits), Messages{"fix: y"});
+}
+
+TEST(GitTest, CommitsSinceATagOnHeadIsEmpty) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v0.1.0");
+
+    EXPECT_TRUE(commitsSince(findGit(), repository.dir().path(), "v0.1.0").empty());
+}
+
+TEST(GitTest, CommitsSinceUsesTheTagWhenABranchHasItsName) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v0.1.0");
+    repository.commit("fix: b");
+    repository.git({"branch", "v0.1.0"});
+
+    const std::vector<Commit> commits = commitsSince(findGit(), repository.dir().path(), "v0.1.0");
+
+    EXPECT_EQ(messagesOf(commits), Messages{"fix: b"});
+}
+
+TEST(GitTest, MessagesAreKeptWhole) {
+    const TestRepository repository;
+    const std::string multi_line = "feat: a\n\nbody line\nsecond line\n\nBREAKING CHANGE: b\nRefs #1\n";
+    const std::string non_ascii = "fix: caf\xC3\xA9 \xF0\x9F\x98\x80";
+    repository.commit(multi_line);
+    repository.commit("");
+    repository.commit(non_ascii);
+
+    const std::vector<Commit> commits = commitsSince(findGit(), repository.dir().path(), std::nullopt);
+
+    EXPECT_EQ(messagesOf(commits), (Messages{non_ascii, "", multi_line}));
+}
+
+TEST(GitTest, MessagesAreUtf8WhateverTheConfiguredEncodings) {
+    const TestRepository repository;
+    repository.git({"config", "i18n.commitEncoding", "ISO-8859-1"});
+    repository.git({"config", "i18n.logOutputEncoding", "ISO-8859-1"});
+    repository.commit("fix: caf\xE9");
+
+    const std::vector<Commit> commits = commitsSince(findGit(), repository.dir().path(), std::nullopt);
+
+    EXPECT_EQ(messagesOf(commits), Messages{"fix: caf\xC3\xA9"});
+}
+
+TEST(GitTest, OnlyCommitsThatChangeTheProjectRootCount) {
+    const TestRepository repository;
+    repository.commit("fix: in app", "app/y");
+    repository.commit("feat: in lib", "lib/x");
+
+    const std::vector<Commit> commits = commitsSince(findGit(), repository.dir().path() / "app", std::nullopt);
+
+    EXPECT_EQ(messagesOf(commits), Messages{"fix: in app"});
+}
+
+TEST(GitTest, NoCommitCountsWhenOnlyOtherFoldersChanged) {
+    const TestRepository repository;
+    repository.commit("feat: in lib", "lib/x");
+    const std::filesystem::path app = repository.dir().mkdir("app");
+
+    EXPECT_TRUE(commitsSince(findGit(), app, std::nullopt).empty());
+}
+
+TEST(GitTest, AMergedBranchCountsWhenTheOtherSideHadItsChange) {
+    const TestRepository repository;
+    repository.commit("chore: base");
+    repository.tag("v0.1.0");
+    repository.git({"switch", "--quiet", "-c", "side"});
+    repository.commit("feat: on side", "same.txt");
+    repository.git({"switch", "--quiet", "main"});
+    repository.commit("fix: on main", "same.txt");
+    repository.git({"merge", "--quiet", "--no-ff", "-m", "Merge branch 'side'", "side"});
+
+    const Messages messages = messagesOf(commitsSince(findGit(), repository.dir().path(), "v0.1.0"));
+
+    EXPECT_EQ(std::count(messages.begin(), messages.end(), "feat: on side"), 1);
+    EXPECT_EQ(std::count(messages.begin(), messages.end(), "fix: on main"), 1);
+}
+
+TEST(GitTest, OnlyTheSquashCommitOfASquashMergeCounts) {
+    const TestRepository repository;
+    repository.commit("chore: base");
+    repository.tag("v0.1.0");
+    repository.git({"switch", "--quiet", "-c", "side"});
+    repository.commit("feat: one", "side.txt");
+    repository.commit("feat: two", "side.txt");
+    repository.git({"switch", "--quiet", "main"});
+    repository.git({"merge", "--quiet", "--squash", "side"});
+    repository.commit("fix: squashed");
+
+    const std::vector<Commit> commits = commitsSince(findGit(), repository.dir().path(), "v0.1.0");
+
+    EXPECT_EQ(messagesOf(commits), Messages{"fix: squashed"});
+}
+
+TEST(GitTest, ALinkedWorktreeHasItsOwnHead) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v0.1.0");
+    const TempDir parent;
+    const std::filesystem::path worktree = parent.path() / "linked";
+    repository.git({"worktree", "add", "--quiet", "-b", "linked", worktree.string()});
+    repository.commit("fix: only on main");
+
+    EXPECT_NO_THROW(requireWorkTree(findGit(), worktree));
+    EXPECT_NO_THROW(requireCommits(findGit(), worktree));
+    EXPECT_TRUE(tagNamesCommit(findGit(), worktree, "v0.1.0"));
+    EXPECT_EQ(messagesOf(commitsSince(findGit(), worktree, std::nullopt)), Messages{"feat: a"});
+}
+
+TEST(GitTest, LogFollowInTheConfigurationDoesNotHideMergeCommits) {
+    const TestRepository repository;
+    repository.commit("chore: base");
+    repository.git({"switch", "--quiet", "-c", "side"});
+    repository.commit("fix: on side", "side.txt");
+    repository.git({"switch", "--quiet", "main"});
+    repository.git({"merge", "--quiet", "--no-ff", "-m", "feat: merge side", "side"});
+    repository.git({"config", "log.follow", "true"});
+
+    const Messages messages = messagesOf(commitsSince(findGit(), repository.dir().path(), std::nullopt));
+
+    EXPECT_EQ(std::count(messages.begin(), messages.end(), "feat: merge side\n"), 1);
+}
+
+TEST(GitTest, LogShowSignatureInTheConfigurationChangesNothing) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    std::string tree = repository.git({"rev-parse", "HEAD^{tree}"});
+    tree.resize(40);
+    // An SSH signature, which git reports on without any other program.
+    const TempDir files;
+    const std::filesystem::path signed_commit = files.write(
+            "commit", "tree " + tree +
+                              "\nauthor Test <test@example.com> 1700000000 +0000"
+                              "\ncommitter Test <test@example.com> 1700000000 +0000"
+                              "\ngpgsig -----BEGIN SSH SIGNATURE-----\n AAAA\n -----END SSH SIGNATURE-----"
+                              "\n\nfix: signed\n");
+    std::string hash = repository.git({"hash-object", "-t", "commit", "-w", signed_commit.string()});
+    hash.resize(40);
+    repository.git({"reset", "--quiet", "--hard", hash});
+    repository.git({"config", "log.showSignature", "true"});
+
+    const std::vector<Commit> commits = commitsSince(findGit(), repository.dir().path(), std::nullopt);
+
+    ASSERT_EQ(commits.size(), 1u);
+    EXPECT_EQ(commits[0].hash, hash);
+    EXPECT_EQ(commits[0].message, "fix: signed\n");
+}
+
+TEST(GitTest, AFailingGitLogKeepsGitsReason) {
+    const TestRepository repository;
+
+    const std::string error = errorOf([&] { commitsSince(findGit(), repository.dir().path(), std::nullopt); });
+
+    EXPECT_TRUE(error.starts_with("git log failed: fatal: ")) << error;
+}
+
+}  // namespace
+}  // namespace notch
