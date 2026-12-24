@@ -204,4 +204,8 @@ std::string versionTag(std::string_view version) {
     return "v" + std::string(version);
 }
 
+std::string releaseCommitMessage(std::string_view version) {
+    return "chore(release): " + versionTag(version);
+}
+
 }  // namespace notch

@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -23,15 +24,27 @@ struct Commit {
 // Each function below lists the messages of its own. All but findGit also
 // throw "git <subcommand> failed: <reason>" when git can't be started or
 // fails in any other way. The reason is the first line git wrote to stderr,
-// "exit code <n>" when it wrote none, or why git couldn't be started.
+// "exit code <n>" when it wrote none, or why git couldn't be started. For the
+// "git add", "git commit" and "git tag" of commitFiles and createTag, the
+// reason is always "exit code <n>" when git ran, and output() holds the rest.
 class GitError : public std::runtime_error {
 public:
-    using std::runtime_error::runtime_error;
+    // message becomes what(), and output what output() returns.
+    explicit GitError(const std::string &message, std::string output = {});
+
+    // Everything git wrote to stderr, hook output included, byte for byte, for
+    // commitFiles and createTag when git ran and failed. Empty otherwise, and
+    // when git wrote nothing.
+    const std::string &output() const;
+
+private:
+    std::string output_;
 };
 
 // In every function below, git is what findGit returned and root is the
 // Project root, an absolute path. git runs in root. None of them changes the
-// repository.
+// repository, except the last three: commitFiles, restoreIndexEntry and
+// createTag.
 
 // The absolute path of the git program on the PATH. Throws GitError
 // "git not found on PATH" when there is none.
@@ -61,6 +74,53 @@ bool tagNamesCommit(const std::filesystem::path &git, const std::filesystem::pat
 // Empty when no commit qualifies. HEAD must resolve to a commit.
 std::vector<Commit> commitsSince(const std::filesystem::path &git, const std::filesystem::path &root,
                                  const std::optional<std::string> &since);
+
+// Whether the repository is a shallow clone, which lacks part of the history.
+// root must be in a work tree.
+bool isShallowClone(const std::filesystem::path &git, const std::filesystem::path &root);
+
+// Whether HEAD is on a branch, not detached. root must be in a work tree.
+bool headIsOnBranch(const std::filesystem::path &git, const std::filesystem::path &root);
+
+// Whether a tracked file anywhere in the repository, also outside root, has
+// staged or unstaged changes, a deleted file included. Untracked files don't
+// count. The answer is what git status reports, so files marked
+// assume-unchanged or skip-worktree stay hidden, and submodules follow the
+// user's configuration. root must be in a work tree.
+bool hasUncommittedChanges(const std::filesystem::path &git, const std::filesystem::path &root);
+
+// Whether refs/tags/<tag> exists, whatever it points at, unlike
+// tagNamesCommit. tag is a tag name without refs/tags/, such as "v1.2.0". A
+// branch called tag doesn't count.
+bool tagExists(const std::filesystem::path &git, const std::filesystem::path &root, std::string_view tag);
+
+// Stages files, then commits exactly those with message, following the user's
+// hooks and signing. Returns the new commit's full hash.
+//
+// files are paths as writeTarget returns them, and are taken literally, not as
+// patterns. They may be untracked. Changes to other files, staged ones
+// included, stay out of the commit.
+//
+// Throws GitError "git add failed: exit code <n>", as for an ignored file or
+// one outside the repository, or "git commit failed: exit code <n>", as when a
+// hook rejects the commit. Both carry output(). Some or all of files may be
+// staged then; restoreIndexEntry undoes that.
+std::string commitFiles(const std::filesystem::path &git, const std::filesystem::path &root,
+                        std::span<const std::filesystem::path> files, std::string_view message);
+
+// Puts file's index entry back to HEAD, removing it when HEAD has none. file
+// is a path as writeTarget returns it, taken literally, and may not exist. The
+// work tree is left alone. Does nothing for a file outside the work tree. HEAD
+// must resolve to a commit.
+void restoreIndexEntry(const std::filesystem::path &git, const std::filesystem::path &root,
+                       const std::filesystem::path &file);
+
+// Creates the annotated tag on commit, a full hash, with message, following
+// the user's signing configuration. tag is a tag name without refs/tags/.
+// Throws GitError "git tag failed: exit code <n>", with output(), also when
+// the tag exists; no tag is created or changed then.
+void createTag(const std::filesystem::path &git, const std::filesystem::path &root, std::string_view tag,
+               std::string_view message, std::string_view commit);
 
 }  // namespace notch
 

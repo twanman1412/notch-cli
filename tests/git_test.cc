@@ -16,15 +16,20 @@
 namespace notch {
 namespace {
 
-// The message of the GitError that action throws, or "no GitError".
-std::string errorOf(const std::function<void()> &action) {
+// The GitError that action throws, or one with the message "no GitError".
+GitError gitErrorOf(const std::function<void()> &action) {
     try {
         action();
     } catch (const GitError &error) {
-        return error.what();
+        return error;
     }
 
-    return "no GitError";
+    return GitError("no GitError");
+}
+
+// The message of the GitError that action throws, or "no GitError".
+std::string errorOf(const std::function<void()> &action) {
+    return gitErrorOf(action).what();
 }
 
 std::vector<std::string> messagesOf(const std::vector<Commit> &commits) {
@@ -378,6 +383,424 @@ TEST(GitTest, AFailingGitLogKeepsGitsReason) {
     const std::string error = errorOf([&] { commitsSince(findGit(), repository.dir().path(), std::nullopt); });
 
     EXPECT_TRUE(error.starts_with("git log failed: fatal: ")) << error;
+}
+
+TEST(GitTest, AFullRepositoryIsNotAShallowClone) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/file.txt");
+
+    EXPECT_FALSE(isShallowClone(findGit(), repository.dir().path()));
+    EXPECT_FALSE(isShallowClone(findGit(), repository.dir().path() / "app"));
+}
+
+TEST(GitTest, ACloneWithDepthIsShallowUntilTheHistoryIsFetched) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/file.txt");
+    repository.commit("fix: b", "app/file.txt");
+    const TempDir parent;
+    const std::filesystem::path clone = parent.path() / "clone";
+    repository.shallowCloneTo(clone);
+
+    EXPECT_TRUE(isShallowClone(findGit(), clone));
+    EXPECT_TRUE(isShallowClone(findGit(), clone / "app"));
+
+    repository.git({"-C", clone.string(), "fetch", "--quiet", "--unshallow", "--tags"});
+
+    EXPECT_FALSE(isShallowClone(findGit(), clone));
+}
+
+TEST(GitTest, HeadIsOnABranchUntilItIsDetached) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/file.txt");
+    const std::filesystem::path app = repository.dir().path() / "app";
+
+    EXPECT_TRUE(headIsOnBranch(findGit(), repository.dir().path()));
+    EXPECT_TRUE(headIsOnBranch(findGit(), app));
+
+    repository.git({"switch", "--quiet", "--detach"});
+
+    EXPECT_FALSE(headIsOnBranch(findGit(), repository.dir().path()));
+    EXPECT_FALSE(headIsOnBranch(findGit(), app));
+}
+
+TEST(GitTest, ACleanWorkTreeHasNoUncommittedChanges) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+
+    EXPECT_FALSE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, UntrackedFilesAreNotUncommittedChanges) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.git({"config", "status.showUntrackedFiles", "all"});
+    repository.dir().write("untracked.txt", "new\n");
+
+    EXPECT_FALSE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, AnUnstagedChangeIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.dir().write("file.txt", "other\n");
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, AStagedChangeIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.dir().write("file.txt", "other\n");
+    repository.git({"add", "file.txt"});
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, AStagedNewFileIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.dir().write("new.txt", "new\n");
+    repository.git({"add", "new.txt"});
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, ADeletedTrackedFileIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    std::filesystem::remove(repository.dir().path() / "file.txt");
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path()));
+}
+
+TEST(GitTest, AChangeOutsideTheProjectRootIsAnUncommittedChange) {
+    const TestRepository repository;
+    repository.commit("feat: in app", "app/file.txt");
+    repository.commit("feat: in lib", "lib/file.txt");
+    repository.dir().write("lib/file.txt", "other\n");
+
+    EXPECT_TRUE(hasUncommittedChanges(findGit(), repository.dir().path() / "app"));
+}
+
+TEST(GitTest, ATagExistsWhateverItPointsAt) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/file.txt");
+    repository.tag("v1.0.0");
+    repository.git({"tag", "--no-sign", "-a", "-m", "release", "v2.0.0"});
+    repository.git({"tag", "--no-sign", "v3.0.0", "HEAD^{tree}"});
+
+    EXPECT_TRUE(tagExists(findGit(), repository.dir().path(), "v1.0.0"));
+    EXPECT_TRUE(tagExists(findGit(), repository.dir().path(), "v2.0.0"));
+    EXPECT_TRUE(tagExists(findGit(), repository.dir().path(), "v3.0.0"));
+    EXPECT_TRUE(tagExists(findGit(), repository.dir().path() / "app", "v1.0.0"));
+}
+
+TEST(GitTest, AMissingTagDoesNotExist) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v1.0.0-rc.1");
+
+    EXPECT_FALSE(tagExists(findGit(), repository.dir().path(), "v1.0.0"));
+}
+
+TEST(GitTest, ABranchWithTheTagsNameIsNotATag) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.git({"branch", "v1.0.0"});
+
+    EXPECT_FALSE(tagExists(findGit(), repository.dir().path(), "v1.0.0"));
+}
+
+TEST(GitTest, ReleaseChecksWithACorruptGitFileKeepGitsReason) {
+    const TestRepository isolated_configuration;
+    const TempDir dir;
+    dir.write(".git", "garbage\n");
+    const std::filesystem::path git = findGit();
+
+    const std::string shallow = errorOf([&] { isShallowClone(git, dir.path()); });
+    const std::string branch = errorOf([&] { headIsOnBranch(git, dir.path()); });
+    const std::string changes = errorOf([&] { hasUncommittedChanges(git, dir.path()); });
+    const std::string tag = errorOf([&] { tagExists(git, dir.path(), "v1.0.0"); });
+
+    EXPECT_TRUE(shallow.starts_with("git rev-parse failed: fatal: ")) << shallow;
+    EXPECT_TRUE(branch.starts_with("git symbolic-ref failed: fatal: ")) << branch;
+    EXPECT_TRUE(changes.starts_with("git status failed: fatal: ")) << changes;
+    EXPECT_TRUE(tag.starts_with("git show-ref failed: fatal: ")) << tag;
+}
+
+TEST(GitTest, CommitFilesCommitsTrackedAndUntrackedFiles) {
+    const TestRepository repository;
+    const std::string before = repository.commit("feat: a", "app/notch.toml");
+    const std::filesystem::path root = repository.dir().path() / "app";
+    const std::vector<std::filesystem::path> files = {
+            repository.dir().write("app/notch.toml", "new\n"),
+            repository.dir().write("app/CHANGELOG.md", "log\n"),
+    };
+
+    const std::string hash = commitFiles(findGit(), root, files, "chore(release): v0.2.0");
+
+    EXPECT_EQ(repository.git({"rev-parse", "main"}), hash + "\n");
+    EXPECT_EQ(repository.git({"rev-parse", "main^"}), before + "\n");
+    EXPECT_EQ(repository.git({"log", "-1", "--format=%B"}), "chore(release): v0.2.0\n\n");
+    EXPECT_EQ(repository.git({"diff", "--name-status", "HEAD^", "HEAD"}), "A\tapp/CHANGELOG.md\nM\tapp/notch.toml\n");
+    EXPECT_EQ(repository.git({"show", "HEAD:app/notch.toml"}), "new\n");
+    EXPECT_EQ(repository.git({"status", "--porcelain"}), "");
+}
+
+TEST(GitTest, CommitFilesLeavesOtherChangesOut) {
+    const TestRepository repository;
+    repository.commit("feat: a", "notch.toml");
+    repository.commit("feat: b", "staged.txt");
+    repository.dir().write("staged.txt", "other\n");
+    repository.git({"add", "staged.txt"});
+    repository.dir().write("untracked.txt", "new\n");
+    const std::vector<std::filesystem::path> files = {repository.dir().write("notch.toml", "new\n")};
+
+    commitFiles(findGit(), repository.dir().path(), files, "chore(release): v0.2.0");
+
+    EXPECT_EQ(repository.git({"diff", "--name-only", "HEAD^", "HEAD"}), "notch.toml\n");
+    EXPECT_EQ(repository.git({"status", "--porcelain"}), "M  staged.txt\n?? untracked.txt\n");
+}
+
+TEST(GitTest, CommitFilesTakesANonAsciiPath) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    const std::vector<std::filesystem::path> files = {
+            repository.dir().write(std::filesystem::path(u8"caf\u00e9.toml"), "new\n")};
+
+    commitFiles(findGit(), repository.dir().path(), files, "chore(release): v0.2.0");
+
+    EXPECT_EQ(repository.git({"status", "--porcelain"}), "");
+}
+
+#ifndef _WIN32
+// Windows doesn't allow "*" in a file name.
+TEST(GitTest, CommitFilesAndRestoreIndexEntryTakePathsLiterally) {
+    const TestRepository repository;
+    repository.commit("feat: a", "xa");
+    repository.dir().write("xa", "other\n");
+    const std::filesystem::path file = repository.dir().write("[x]*", "new\n");
+    const std::vector<std::filesystem::path> files = {file};
+
+    commitFiles(findGit(), repository.dir().path(), files, "chore(release): v0.2.0");
+
+    EXPECT_EQ(repository.git({"diff", "--name-only", "HEAD^", "HEAD"}), "[x]*\n");
+
+    repository.dir().write("[x]*", "newer\n");
+    repository.git({"add", "--all"});
+    restoreIndexEntry(findGit(), repository.dir().path(), file);
+
+    EXPECT_EQ(repository.git({"diff", "--cached", "--name-only"}), "xa\n");
+}
+#endif
+
+TEST(GitTest, CommitFilesWithAnIgnoredFileFailsInGitAdd) {
+    const TestRepository repository;
+    repository.dir().write(".gitignore", "CHANGELOG.md\n");
+    repository.commit("feat: a", ".gitignore");
+    const std::string head = repository.git({"rev-parse", "HEAD"});
+    const std::vector<std::filesystem::path> files = {repository.dir().write("CHANGELOG.md", "log\n")};
+
+    const GitError error = gitErrorOf([&] {
+        commitFiles(findGit(), repository.dir().path(), files, "chore(release): v0.2.0");
+    });
+
+    EXPECT_STREQ(error.what(), "git add failed: exit code 1");
+    EXPECT_NE(error.output().find("CHANGELOG.md\n"), std::string::npos) << error.output();
+    EXPECT_EQ(repository.git({"rev-parse", "HEAD"}), head);
+}
+
+TEST(GitTest, CommitFilesWithAFileOutsideTheRepositoryFailsInGitAdd) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    const TempDir outside;
+    const std::vector<std::filesystem::path> files = {outside.write("CHANGELOG.md", "log\n")};
+    const std::string before = repository.state();
+
+    const GitError error = gitErrorOf([&] {
+        commitFiles(findGit(), repository.dir().path(), files, "chore(release): v0.2.0");
+    });
+
+    EXPECT_STREQ(error.what(), "git add failed: exit code 128");
+    EXPECT_TRUE(error.output().starts_with("fatal: ")) << error.output();
+    EXPECT_EQ(repository.state(), before);
+}
+
+TEST(GitTest, AHookThatRejectsTheCommitIsAGitErrorWithItsWholeOutput) {
+    const TestRepository repository;
+    const std::string head = repository.commit("feat: a", "notch.toml");
+    repository.addHook("pre-commit", "echo 'first line' >&2\necho 'second line' >&2\nexit 1\n");
+    const std::vector<std::filesystem::path> files = {repository.dir().write("notch.toml", "new\n")};
+
+    const GitError error = gitErrorOf([&] {
+        commitFiles(findGit(), repository.dir().path(), files, "chore(release): v0.2.0");
+    });
+
+    EXPECT_STREQ(error.what(), "git commit failed: exit code 1");
+    EXPECT_EQ(error.output(), "first line\nsecond line\n");
+    EXPECT_EQ(repository.git({"rev-parse", "HEAD"}), head + "\n");
+}
+
+TEST(GitTest, AHookCanStillUsePatterns) {
+    const TestRepository repository;
+    repository.commit("feat: a", "notch.toml");
+    repository.addHook("pre-commit", "git diff --cached --name-only -- '*.toml' >&2\nexit 1\n");
+    const std::vector<std::filesystem::path> files = {repository.dir().write("notch.toml", "new\n")};
+
+    const GitError error = gitErrorOf([&] {
+        commitFiles(findGit(), repository.dir().path(), files, "chore(release): v0.2.0");
+    });
+
+    EXPECT_EQ(error.output(), "notch.toml\n");
+}
+
+TEST(GitTest, CommitFilesWithAGitThatCannotStartGivesTheReason) {
+    const TempDir dir;
+    const std::vector<std::filesystem::path> files = {dir.write("notch.toml", "new\n")};
+    const std::string prefix = "git add failed: ";
+
+    const GitError error = gitErrorOf([&] { commitFiles(dir.path() / "missing", dir.path(), files, "message"); });
+
+    EXPECT_TRUE(std::string_view(error.what()).starts_with(prefix)) << error.what();
+    EXPECT_GT(std::string_view(error.what()).size(), prefix.size());
+    EXPECT_EQ(error.output(), "");
+}
+
+TEST(GitTest, RestoreIndexEntryPutsATrackedFileBackToHead) {
+    const TestRepository repository;
+    repository.commit("feat: a", "app/notch.toml");
+    const std::string before = repository.state();
+    const std::filesystem::path file = repository.dir().write("app/notch.toml", "new\n");
+    repository.git({"add", "app/notch.toml"});
+
+    restoreIndexEntry(findGit(), repository.dir().path() / "app", file);
+
+    EXPECT_EQ(repository.state(), before);
+    EXPECT_EQ(repository.git({"status", "--porcelain"}), " M app/notch.toml\n");
+}
+
+TEST(GitTest, RestoreIndexEntryRemovesANewFileFromTheIndexOnly) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    const std::string before = repository.state();
+    const std::filesystem::path file = repository.dir().write("CHANGELOG.md", "log\n");
+    repository.git({"add", "CHANGELOG.md"});
+
+    restoreIndexEntry(findGit(), repository.dir().path(), file);
+
+    EXPECT_EQ(repository.state(), before);
+    EXPECT_TRUE(std::filesystem::exists(file));
+}
+
+TEST(GitTest, RestoreIndexEntryRemovesTheEntryOfAFileThatIsGone) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    const std::string before = repository.state();
+    const std::filesystem::path file = repository.dir().write("CHANGELOG.md", "log\n");
+    repository.git({"add", "CHANGELOG.md"});
+    std::filesystem::remove(file);
+
+    restoreIndexEntry(findGit(), repository.dir().path(), file);
+
+    EXPECT_EQ(repository.state(), before);
+}
+
+TEST(GitTest, RestoreIndexEntryLeavesOtherEntriesAlone) {
+    const TestRepository repository;
+    repository.commit("feat: a", "notch.toml");
+    const std::filesystem::path file = repository.dir().write("notch.toml", "new\n");
+    repository.dir().write("other.txt", "other\n");
+    repository.git({"add", "--all"});
+
+    restoreIndexEntry(findGit(), repository.dir().path(), file);
+
+    EXPECT_EQ(repository.git({"diff", "--cached", "--name-only"}), "other.txt\n");
+}
+
+TEST(GitTest, RestoreIndexEntryIgnoresAFileGitDoesNotKnow) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    const std::filesystem::path file = repository.dir().write("CHANGELOG.md", "log\n");
+    const std::string before = repository.state();
+
+    EXPECT_NO_THROW(restoreIndexEntry(findGit(), repository.dir().path(), file));
+
+    EXPECT_EQ(repository.state(), before);
+}
+
+TEST(GitTest, RestoreIndexEntryIgnoresAFileOutsideTheWorkTree) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    const TempDir outside;
+    const std::filesystem::path file = outside.write("CHANGELOG.md", "log\n");
+    // Its path starts with the work tree's path, but it isn't inside it.
+    std::filesystem::path sibling = repository.dir().path();
+    sibling += "-sibling.md";
+    const std::string before = repository.state();
+
+    EXPECT_NO_THROW(restoreIndexEntry(findGit(), repository.dir().path(), file));
+    EXPECT_NO_THROW(restoreIndexEntry(findGit(), repository.dir().path(), sibling));
+
+    EXPECT_EQ(repository.state(), before);
+}
+
+TEST(GitTest, RestoreIndexEntryKeepsGitsReasonWhenTheIndexIsLocked) {
+    const TestRepository repository;
+    repository.commit("feat: a", "notch.toml");
+    repository.dir().write(".git/index.lock", "");
+
+    const std::string error = errorOf([&] {
+        restoreIndexEntry(findGit(), repository.dir().path(), repository.dir().path() / "notch.toml");
+    });
+
+    EXPECT_TRUE(error.starts_with("git reset failed: ")) << error;
+}
+
+TEST(GitTest, CreateTagPutsAnAnnotatedTagOnTheCommit) {
+    const TestRepository repository;
+    const std::string tagged = repository.commit("feat: a");
+    const std::string head = repository.commit("fix: b");
+
+    createTag(findGit(), repository.dir().path(), "v0.2.0", "v0.2.0", tagged);
+
+    EXPECT_EQ(repository.git({"cat-file", "-t", "refs/tags/v0.2.0"}), "tag\n");
+    EXPECT_EQ(repository.git({"rev-parse", "refs/tags/v0.2.0^{commit}"}), tagged + "\n");
+    EXPECT_EQ(repository.git({"for-each-ref", "--format=%(contents)", "refs/tags/v0.2.0"}), "v0.2.0\n\n");
+    EXPECT_EQ(repository.git({"rev-parse", "HEAD"}), head + "\n");
+}
+
+TEST(GitTest, CreateTagLeavesAnExistingTagAlone) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v0.2.0");
+    const std::string head = repository.commit("fix: b");
+    const std::string before = repository.state();
+
+    const GitError error = gitErrorOf([&] {
+        createTag(findGit(), repository.dir().path(), "v0.2.0", "v0.2.0", head);
+    });
+
+    EXPECT_STREQ(error.what(), "git tag failed: exit code 128");
+    EXPECT_TRUE(error.output().starts_with("fatal: ")) << error.output();
+    EXPECT_EQ(repository.state(), before);
+}
+
+TEST(GitTest, ATagThatCannotBeSignedIsAGitErrorWithItsWholeOutput) {
+    const TestRepository repository;
+    const std::string head = repository.commit("feat: a");
+    const std::string missing = (repository.dir().path() / "missing-gpg").generic_string();
+    repository.git({"config", "tag.gpgSign", "true"});
+    repository.git({"config", "gpg.program", missing});
+    const std::string before = repository.state();
+
+    const GitError error = gitErrorOf([&] {
+        createTag(findGit(), repository.dir().path(), "v0.2.0", "v0.2.0", head);
+    });
+
+    EXPECT_STREQ(error.what(), "git tag failed: exit code 128");
+    EXPECT_NE(error.output().find("missing-gpg"), std::string::npos) << error.output();
+    EXPECT_GT(std::count(error.output().begin(), error.output().end(), '\n'), 1) << error.output();
+    EXPECT_EQ(repository.state(), before);
 }
 
 }  // namespace

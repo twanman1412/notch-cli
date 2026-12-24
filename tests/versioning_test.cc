@@ -256,6 +256,15 @@ TEST(VersioningTest, NextVersionWithoutABumpThrows) {
     EXPECT_THROW(nextVersion("1.0.0-rc.1", Bump::kNone), std::invalid_argument);
 }
 
+TEST(VersioningTest, ReleaseCommitMessageNamesTheVersionTagAsWritten) {
+    EXPECT_EQ(releaseCommitMessage("0.2.0"), "chore(release): v0.2.0");
+    EXPECT_EQ(releaseCommitMessage("1.0.0-rc.1+build.5"), "chore(release): v1.0.0-rc.1+build.5");
+}
+
+TEST(VersioningTest, ReleaseCommitMessageIsAConventionalCommitThatAsksForNoBump) {
+    EXPECT_EQ(bumpOf(releaseCommitMessage("0.2.0")), Bump::kNone);
+}
+
 TEST(VersioningTest, VersionTagPrefixesTheVersionAsWritten) {
     EXPECT_EQ(versionTag("1.2.0"), "v1.2.0");
     EXPECT_EQ(versionTag("1.0.0-rc.1+build.5"), "v1.0.0-rc.1+build.5");

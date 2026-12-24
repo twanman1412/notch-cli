@@ -32,11 +32,7 @@ struct History {
 };
 
 // Reads the commits since project's Version tag. Throws GitError.
-History readHistory(const Project &project) {
-    const std::filesystem::path git = findGit();
-    requireWorkTree(git, project.root);
-    requireCommits(git, project.root);
-
+History readHistory(const std::filesystem::path &git, const Project &project) {
     History history;
     const std::string tag = versionTag(project.version);
     if (tagNamesCommit(git, project.root, tag)) {
@@ -45,6 +41,22 @@ History readHistory(const Project &project) {
 
     history.commits = commitsSince(git, project.root, history.since);
     return history;
+}
+
+// Why the repository isn't fit for a Release, or std::nullopt when it is.
+// Throws GitError.
+std::optional<std::string> releaseRefusal(const std::filesystem::path &git, const std::filesystem::path &root) {
+    if (isShallowClone(git, root)) return "this is a shallow clone; fetch the full history and tags first";
+    if (!headIsOnBranch(git, root)) return "HEAD is not on a branch";
+    if (hasUncommittedChanges(git, root)) return "tracked files have uncommitted changes";
+
+    return std::nullopt;
+}
+
+// Prints why a Release is refused. Returns the exit code.
+int refuseRelease(std::string_view reason, std::ostream &err) {
+    err << "notch: cannot release: " << reason << '\n';
+    return kExitReleaseRefused;
 }
 
 // The first line of message, without its line ending.
@@ -95,41 +107,209 @@ std::optional<std::string> readFileIfPresent(const std::filesystem::path &file) 
     }
 }
 
-// Writes section to the Changelog and new_version to the Project file.
-// Returns the exit code, after printing any problem to err.
-int writeVersion(const Project &project, std::string_view new_version, std::string_view section,
-                 const FileWriter &write_file, std::ostream &err) {
-    const std::filesystem::path changelog_file = project.root / kChangelogFileName;
-    bool changelog_written = false;
+// One of the two files that get the new Version.
+struct FileUpdate {
+    std::filesystem::path file;         // as messages name it
+    std::optional<std::string> before;  // the content; std::nullopt when the file doesn't exist
+    std::string after;                  // the new content
+    std::filesystem::path target;       // the file that is really written, with symlinks followed
+};
 
-    // The file being read or written, for the message when that fails.
-    std::filesystem::path current = changelog_file;
+// Thrown when a file can't be read or written. what() is the message for the
+// user, without the "notch: " prefix.
+class FileError : public std::runtime_error {
+public:
+    FileError(const std::filesystem::path &file, const std::system_error &error)
+        : std::runtime_error("cannot write " + file.string() + ": " + error.code().message()) {}
+};
+
+// The Changelog with section added. Throws FileError.
+FileUpdate changelogUpdate(const Project &project, std::string_view section) {
+    const std::filesystem::path file = project.root / kChangelogFileName;
 
     try {
-        const std::string changelog = insertChangelogSection(readFileIfPresent(changelog_file), section);
-        current = project.file;
-        const std::string project_text = withVersion(readFile(project.file), new_version);
-
-        current = changelog_file;
-        write_file(changelog_file, changelog);
-        changelog_written = true;
-
-        current = project.file;
-        write_file(project.file, project_text);
-    } catch (const ProjectError &error) {
-        for (const Diagnostic &diagnostic : error.diagnostics()) {
-            err << formatDiagnostic(diagnostic) << '\n';
-        }
-        return kExitProject;
+        const std::optional<std::string> before = readFileIfPresent(file);
+        return {file, before, insertChangelogSection(before, section), writeTarget(file)};
     } catch (const std::system_error &error) {
-        err << "notch: cannot write " << current.string() << ": " << error.code().message() << '\n';
-        if (changelog_written) {
-            err << "notch: " << changelog_file.string() << " was already written\n";
+        throw FileError(file, error);
+    }
+}
+
+// The Project file with new_version. Throws FileError, and ProjectError when
+// the file no longer holds a Version.
+FileUpdate projectFileUpdate(const Project &project, std::string_view new_version) {
+    try {
+        const std::string before = readFile(project.file);
+        return {project.file, before, withVersion(before, new_version), writeTarget(project.file)};
+    } catch (const std::system_error &error) {
+        throw FileError(project.file, error);
+    }
+}
+
+// Writes update's new content. Throws FileError.
+void writeUpdate(const FileUpdate &update, const FileWriter &write_file) {
+    try {
+        write_file(update.file, update.after);
+    } catch (const std::system_error &error) {
+        throw FileError(update.file, error);
+    }
+}
+
+void reportNotRestored(const FileUpdate &update, std::string_view reason, std::ostream &err) {
+    err << "notch: cannot restore " << update.file.string() << ": " << reason << '\n';
+}
+
+// Undoes a written update: puts the earlier content back, or removes a file
+// that didn't exist. Prints a failure to err.
+void restoreContent(const FileUpdate &update, const FileWriter &write_file, std::ostream &err) {
+    try {
+        if (update.before) {
+            write_file(update.file, *update.before);
+        } else {
+            // The target, so that a symlink stays.
+            std::filesystem::remove(update.target);
+        }
+    } catch (const std::system_error &error) {
+        reportNotRestored(update, error.code().message(), err);
+    }
+}
+
+// Prints what git wrote, ended with a newline, and then the failure itself.
+void reportGitFailure(const GitError &error, std::ostream &err) {
+    err << error.output();
+    if (!error.output().empty() && !error.output().ends_with('\n')) {
+        err << '\n';
+    }
+
+    err << "notch: " << error.what() << '\n';
+}
+
+// Writes updates in order. When one fails, prints that to err, and restores
+// the ones already written with release, or names them without. Returns the
+// exit code.
+int writeUpdates(const std::vector<FileUpdate> &updates, bool release, const FileWriter &write_file, std::ostream &err) {
+    std::vector<FileUpdate> written;
+
+    try {
+        for (const FileUpdate &update : updates) {
+            writeUpdate(update, write_file);
+            written.push_back(update);
+        }
+    } catch (const FileError &error) {
+        err << "notch: " << error.what() << '\n';
+        for (const FileUpdate &update : written) {
+            if (release) {
+                restoreContent(update, write_file, err);
+            } else {
+                err << "notch: " << update.file.string() << " was already written\n";
+            }
         }
         return kExitWrite;
     }
 
     return kExitOk;
+}
+
+// Commits the written updates and tags that commit with new_version's Version
+// tag. A failed commit restores the updates; a failed tag keeps the commit.
+// Returns the exit code, after printing any problem to err.
+int commitAndTag(const std::filesystem::path &git, const std::filesystem::path &root, const std::string &new_version,
+                 const std::vector<FileUpdate> &updates, const FileWriter &write_file, std::ostream &out, std::ostream &err) {
+    const std::string message = releaseCommitMessage(new_version);
+    const std::string tag = versionTag(new_version);
+
+    std::vector<std::filesystem::path> files;
+    for (const FileUpdate &update : updates) {
+        files.push_back(update.target);
+    }
+
+    std::string commit;
+    try {
+        commit = commitFiles(git, root, files, message);
+    } catch (const GitError &error) {
+        reportGitFailure(error, err);
+        for (const FileUpdate &update : updates) {
+            restoreContent(update, write_file, err);
+            try {
+                restoreIndexEntry(git, root, update.target);
+            } catch (const GitError &index_error) {
+                reportNotRestored(update, index_error.what(), err);
+            }
+        }
+        return kExitGit;
+    }
+
+    out << "committed " << commit.substr(0, kShortHashLength) << ' ' << message << '\n';
+
+    try {
+        createTag(git, root, tag, tag, commit);
+    } catch (const GitError &error) {
+        reportGitFailure(error, err);
+        err << "notch: " << tag << " is committed but not tagged; finish with: git tag -a " << tag << " -m " << tag
+            << ' ' << commit << '\n';
+        return kExitGit;
+    }
+
+    out << "tagged " << tag << '\n';
+    return kExitOk;
+}
+
+// runVersion, but throws GitError when a git command fails before the first
+// write.
+int runVersionSteps(const Project &project, const VersionOptions &options, std::string_view date,
+                    const FileWriter &write_file, std::ostream &out, std::ostream &err) {
+    const std::filesystem::path git = findGit();
+    requireWorkTree(git, project.root);
+    requireCommits(git, project.root);
+
+    if (options.release) {
+        const std::optional<std::string> refusal = releaseRefusal(git, project.root);
+        if (refusal) return refuseRelease(*refusal, err);
+    }
+
+    const History history = readHistory(git, project);
+    const std::vector<ConventionalCommit> commits = parseCommits(history.commits, options.dry_run, err);
+    const Bump bump = highestBump(commits);
+    if (bump == Bump::kNone) {
+        err << "notch: no releasable commits since " << history.since.value_or("the first commit") << '\n';
+        return kExitNothingToRelease;
+    }
+
+    const std::string new_version = nextVersion(project.version, bump);
+    const std::string new_tag = versionTag(new_version);
+    if (options.release && tagExists(git, project.root, new_tag)) return refuseRelease("tag " + new_tag + " already exists", err);
+
+    const std::string section = changelogSection(new_version, date, commits);
+
+    out << project.version << " -> " << new_version << '\n';
+    if (options.dry_run) {
+        out << '\n'
+            << section;
+        if (options.release) {
+            out << "would commit " << releaseCommitMessage(new_version) << '\n'
+                << "would tag " << new_tag << '\n';
+        }
+        return kExitOk;
+    }
+
+    std::vector<FileUpdate> updates;
+    try {
+        updates.push_back(changelogUpdate(project, section));
+        updates.push_back(projectFileUpdate(project, new_version));
+    } catch (const ProjectError &error) {
+        for (const Diagnostic &diagnostic : error.diagnostics()) {
+            err << formatDiagnostic(diagnostic) << '\n';
+        }
+        return kExitProject;
+    } catch (const FileError &error) {
+        err << "notch: " << error.what() << '\n';
+        return kExitWrite;
+    }
+
+    const int exit_code = writeUpdates(updates, options.release, write_file, err);
+    if (exit_code != kExitOk || !options.release) return exit_code;
+
+    return commitAndTag(git, project.root, new_version, updates, write_file, out, err);
 }
 
 }  // namespace
@@ -153,34 +333,14 @@ std::string localDate() {
     return std::string(date.data(), length);
 }
 
-int runVersion(const Project &project, bool dry_run, std::string_view date, const FileWriter &write_file,
-               std::ostream &out, std::ostream &err) {
-    History history;
+int runVersion(const Project &project, const VersionOptions &options, std::string_view date,
+               const FileWriter &write_file, std::ostream &out, std::ostream &err) {
     try {
-        history = readHistory(project);
+        return runVersionSteps(project, options, date, write_file, out, err);
     } catch (const GitError &error) {
         err << "notch: " << error.what() << '\n';
         return kExitGit;
     }
-
-    const std::vector<ConventionalCommit> commits = parseCommits(history.commits, dry_run, err);
-    const Bump bump = highestBump(commits);
-    if (bump == Bump::kNone) {
-        err << "notch: no releasable commits since " << history.since.value_or("the first commit") << '\n';
-        return kExitNothingToRelease;
-    }
-
-    const std::string new_version = nextVersion(project.version, bump);
-    const std::string section = changelogSection(new_version, date, commits);
-
-    out << project.version << " -> " << new_version << '\n';
-    if (dry_run) {
-        out << '\n'
-            << section;
-        return kExitOk;
-    }
-
-    return writeVersion(project, new_version, section, write_file, err);
 }
 
 }  // namespace notch
