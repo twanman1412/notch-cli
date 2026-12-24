@@ -2,7 +2,7 @@
 
 - **Spec:** [0006](../specs/0006-pass-arguments-to-a-target.md)
 - **Branch:** `feat/target-arguments`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 
