@@ -5,8 +5,8 @@
 
 namespace notch {
 
-// The notch version, read from package.json when CMake configures the build.
-inline constexpr std::string_view kVersion = "@PROJECT_VERSION@";
+// The notch version, read from notch.toml when CMake configures the build.
+inline constexpr std::string_view kVersion = "@NOTCH_VERSION@";
 
 }  // namespace notch
 

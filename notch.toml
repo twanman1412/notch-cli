@@ -1,0 +1,32 @@
+[project]
+name = "notch"
+version = "0.0.1"
+description = "Project-agnostic project manager: run targets and version automatically from Conventional Commits"
+
+[targets.build]
+description = "Debug build of notch and its tests, warnings as errors"
+command = [
+    '''[ "$OS" = Windows_NT ] || export CMAKE_GENERATOR="${CMAKE_GENERATOR:-Ninja}"; cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DNOTCH_WARNINGS_AS_ERRORS=ON''',
+    "cmake --build build/debug --config Debug",
+]
+
+[targets.test]
+description = "Run every test"
+command = "ctest --test-dir build/debug --build-config Debug --output-on-failure"
+depends_on = ["build"]
+
+[targets.lint]
+description = "Check formatting with clang-format"
+command = '''clang-format --dry-run --Werror $(find src tests -name '*.cc' -o -name '*.h')'''
+
+[targets.format]
+description = "Format every source file"
+command = '''clang-format -i $(find src tests -name '*.cc' -o -name '*.h')'''
+
+[targets.package]
+description = "Release build, archived in dist/ with a checksum"
+command = "bash scripts/package.sh"
+
+[targets.clean]
+description = "Remove build/ and dist/"
+command = "rm -rf build dist"
