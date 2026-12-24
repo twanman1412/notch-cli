@@ -2,7 +2,7 @@
 
 - **Spec:** [0003](../specs/0003-version-from-conventional-commits.md)
 - **Branch:** `feat/version-from-conventional-commits`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 
