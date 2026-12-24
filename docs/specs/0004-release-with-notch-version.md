@@ -190,6 +190,30 @@ Names and meaning. The plan freezes exact signatures.
   `notch version` keeps the limitation recorded in spec 0003.
 - **Known limitation: missing tags.** A full clone fetched without its tags isn't
   detected: every commit counts, as in spec 0003.
+- **Interpretation:** the commit step stages the two files with `git add`
+  first, because `git commit -- <files>` refuses untracked ones. When staging
+  fails, as for an ignored file, the commit has failed, and the message is
+  `notch: git add failed: exit code <n>`.
+- **Interpretation:** when `git add`, `git commit` or `git tag` can't be started,
+  there is no exit code, and the reason comes after `failed: `, as in spec 0003.
+  What git or a hook writes during a commit or tag that succeeds isn't shown.
+- **Interpretation:** a release check that git itself can't answer is a git
+  failure, not a refusal: it exits 5 with the message of spec 0003.
+- **Interpretation:** "uncommitted changes" is what `git status` reports for
+  tracked files. A submodule counts as changed when it has another commit checked
+  out or its own tracked files have changes, but not for untracked files in it,
+  whatever the user's `ignore` settings say. Files marked `assume-unchanged` or
+  `skip-worktree` stay hidden, as in `git status`.
+- **Interpretation:** only what notch changed is restored. A file whose write
+  failed is still as it was, so it isn't written again, and index entries are
+  put back only once the commit step has started. A file outside the repository
+  has no index entry to put back.
+- **Interpretation:** when `CHANGELOG.md` is a symlink to a file that doesn't
+  exist, notch creates that file. Restoring deletes it and keeps the link.
+- **Interpretation:** when the tag fails, the `is committed but not tagged` line
+  comes last, after git's stderr and `notch: git tag failed: exit code <n>`.
+- **Interpretation:** a file whose content and index entry both can't be restored
+  prints one `cannot restore` line for each.
 
 ## Acceptance criteria
 
