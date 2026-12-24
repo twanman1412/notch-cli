@@ -1,6 +1,6 @@
 # 0003. Version from Conventional Commits
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-24
 
 ## Problem
@@ -29,7 +29,7 @@ a1b2c3d feat(run): stream step output
 $ notch version
 0.1.0 -> 0.2.0
 $ git diff --stat
- CHANGELOG.md | 13 +++++++++++++
+ CHANGELOG.md | 14 ++++++++++++++
  notch.toml   |  2 +-
 ```
 
@@ -100,7 +100,7 @@ Subcommands:
 |------------------------|-------|-----------------------------------------------------------------|
 | `kExitNothingToRelease` | 4    | no commit since the Version tag asks for a Bump; nothing written |
 | `kExitGit`             | 5     | git is missing, the Project isn't in a repository, it has no commits, or a git command failed |
-| `kExitWrite`           | 6     | `notch.toml` or `CHANGELOG.md` couldn't be written              |
+| `kExitWrite`           | 6     | `notch.toml` or `CHANGELOG.md` couldn't be written, or the local date couldn't be read |
 
 `notch version` checks and acts in this order, and stops at the first failure:
 
@@ -274,6 +274,12 @@ Names and meaning. The plan freezes exact signatures.
   1.0.0, so `Co-Authored-By:` and the like stay out of the Changelog.
 - **Distinct exit codes**: 4 for nothing to release, so CI can branch without
   parsing output; 5 for git; 6 for writes.
+- **A local date that can't be read exits 6**, with `notch: cannot read the local
+  time`: no Changelog section can be written without a date.
+- **Known limitation: shallow clones.** In a clone without the full history or
+  the Version tag, only the commits that are present count, so the next Version
+  can be wrong. CI has to fetch the full history and tags first
+  (`fetch-depth: 0` with `actions/checkout`).
 - **No links in the Changelog**, so it works the same on any git host.
 - **The git CLI, not libgit2** ([ADR 0003](../adr/0003-read-git-history-through-the-git-cli.md)).
 - **Edit `notch.toml` in place** at the version token's position, which toml++
