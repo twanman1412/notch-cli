@@ -69,7 +69,7 @@ core ─┬─► A. quoting ──────┐
   (gives `"C:\my dir\\"`); `C:\dir\` (bare for `kCmd`); a non-ASCII argument;
   several arguments in order; Steps ending in spaces, `\n` and `\r\n`.
 - **Verify:** `notch run build && ./build/debug/tests/notch_tests --gtest_filter='TargetArguments*' && notch run lint`
-- [ ] Done
+- [x] Done
 
 ### B. The named Target's last Step runs with the arguments
 
@@ -88,7 +88,7 @@ core ─┬─► A. quoting ──────┐
   Step number. `echo > out.txt` as a Step records its arguments, because `sh` takes
   words after a redirection as arguments.
 - **Verify:** `notch run build && ./build/debug/tests/notch_tests --gtest_filter='RunnerTest.*' && notch run lint`
-- [ ] Done
+- [x] Done
 
 ### C. `notch run` accepts `-- <arg>...`
 
@@ -112,7 +112,7 @@ core ─┬─► A. quoting ──────┐
   Don't test here that arguments reach the Step, or check 7: the runner and
   quoting may still be stubs, so integration tests both.
 - **Verify:** `notch run build && ./build/debug/tests/notch_tests --gtest_filter='RunCommandTest.*:CliTest.*' && notch run lint`
-- [ ] Done
+- [x] Done
 
 ### D. This repository has a `dev` Target
 
@@ -126,7 +126,7 @@ core ─┬─► A. quoting ──────┐
   "Getting started" with the same caveat, and show in a sentence or two how to
   pass arguments to any Target after `--`.
 - **Verify:** `notch project` lists `dev`, and `notch run dev` builds and prints notch's usage
-- [ ] Done
+- [x] Done
 
 ## Integration
 
