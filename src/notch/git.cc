@@ -239,9 +239,11 @@ void restoreIndexEntry(const std::filesystem::path &git, const std::filesystem::
     if (result.exit_code != 0) throw commandFailed("reset", result);
 }
 
-void createTag(const std::filesystem::path &, const std::filesystem::path &, std::string_view,
-               std::string_view, std::string_view) {
-    throw GitError("createTag is not implemented");
+void createTag(const std::filesystem::path &git, const std::filesystem::path &root, std::string_view tag,
+               std::string_view message, std::string_view commit) {
+    const CapturedResult result = runGit(git, root,
+                                         {"tag", "-a", std::string(tag), "-m", std::string(message), std::string(commit)});
+    if (result.exit_code != 0) throw changeFailed("tag", result);
 }
 
 }  // namespace notch

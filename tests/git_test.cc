@@ -756,5 +756,52 @@ TEST(GitTest, RestoreIndexEntryKeepsGitsReasonWhenTheIndexIsLocked) {
     EXPECT_TRUE(error.starts_with("git reset failed: ")) << error;
 }
 
+TEST(GitTest, CreateTagPutsAnAnnotatedTagOnTheCommit) {
+    const TestRepository repository;
+    const std::string tagged = repository.commit("feat: a");
+    const std::string head = repository.commit("fix: b");
+
+    createTag(findGit(), repository.dir().path(), "v0.2.0", "v0.2.0", tagged);
+
+    EXPECT_EQ(repository.git({"cat-file", "-t", "refs/tags/v0.2.0"}), "tag\n");
+    EXPECT_EQ(repository.git({"rev-parse", "refs/tags/v0.2.0^{commit}"}), tagged + "\n");
+    EXPECT_EQ(repository.git({"for-each-ref", "--format=%(contents)", "refs/tags/v0.2.0"}), "v0.2.0\n\n");
+    EXPECT_EQ(repository.git({"rev-parse", "HEAD"}), head + "\n");
+}
+
+TEST(GitTest, CreateTagLeavesAnExistingTagAlone) {
+    const TestRepository repository;
+    repository.commit("feat: a");
+    repository.tag("v0.2.0");
+    const std::string head = repository.commit("fix: b");
+    const std::string before = repository.state();
+
+    const GitError error = gitErrorOf([&] {
+        createTag(findGit(), repository.dir().path(), "v0.2.0", "v0.2.0", head);
+    });
+
+    EXPECT_STREQ(error.what(), "git tag failed: exit code 128");
+    EXPECT_TRUE(error.output().starts_with("fatal: ")) << error.output();
+    EXPECT_EQ(repository.state(), before);
+}
+
+TEST(GitTest, ATagThatCannotBeSignedIsAGitErrorWithItsWholeOutput) {
+    const TestRepository repository;
+    const std::string head = repository.commit("feat: a");
+    const std::string missing = (repository.dir().path() / "missing-gpg").generic_string();
+    repository.git({"config", "tag.gpgSign", "true"});
+    repository.git({"config", "gpg.program", missing});
+    const std::string before = repository.state();
+
+    const GitError error = gitErrorOf([&] {
+        createTag(findGit(), repository.dir().path(), "v0.2.0", "v0.2.0", head);
+    });
+
+    EXPECT_STREQ(error.what(), "git tag failed: exit code 128");
+    EXPECT_NE(error.output().find("missing-gpg"), std::string::npos) << error.output();
+    EXPECT_GT(std::count(error.output().begin(), error.output().end(), '\n'), 1) << error.output();
+    EXPECT_EQ(repository.state(), before);
+}
+
 }  // namespace
 }  // namespace notch
