@@ -26,6 +26,18 @@ std::string readFile(const std::filesystem::path &file);
 // no temporary file is left behind.
 void writeFileAtomically(const std::filesystem::path &file, std::string_view content);
 
+// The file that writeFileAtomically(file, ...) replaces or creates: file with
+// every symlink followed, also those in its folders, as an absolute path
+// without "." or "..". A relative file starts at the current folder.
+//
+// The result may not exist, as for a new file or a symlink that leads to a
+// missing one. Its folder may not exist either; the missing part of the path
+// is then kept as it is. Nothing is created or changed.
+//
+// Throws std::system_error when a link or folder can't be read, also when
+// links form a loop; code().message() is the reason.
+std::filesystem::path writeTarget(const std::filesystem::path &file);
+
 }  // namespace notch
 
 #endif  // NOTCH_FILES_H_

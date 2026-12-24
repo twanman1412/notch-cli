@@ -152,6 +152,40 @@ TEST(FilesTest, WriteReplacesAReadOnlyFileAndKeepsItReadOnly) {
     EXPECT_EQ(entryCount(temp.path()), 1);
 }
 
+TEST(FilesTest, WriteTargetOfAPlainFileIsTheFileItself) {
+    const TempDir temp;
+    const std::filesystem::path file = temp.write("folder/file.txt", "old");
+
+    EXPECT_EQ(writeTarget(file), file);
+    EXPECT_EQ(readFile(file), "old");
+}
+
+TEST(FilesTest, WriteTargetOfAMissingFileIsThatFileAndCreatesNothing) {
+    const TempDir temp;
+    const std::filesystem::path file = temp.path() / "file.txt";
+
+    EXPECT_EQ(writeTarget(file), file);
+    EXPECT_EQ(entryCount(temp.path()), 0);
+}
+
+TEST(FilesTest, WriteTargetInAMissingFolderKeepsThePathAndCreatesNothing) {
+    const TempDir temp;
+    const std::filesystem::path file = temp.path() / "missing" / "file.txt";
+
+    EXPECT_EQ(writeTarget(file), file);
+    EXPECT_EQ(entryCount(temp.path()), 0);
+}
+
+TEST(FilesTest, WriteTargetMakesARelativePathAbsolute) {
+    const TempDir temp;
+    const std::filesystem::path file = temp.write("file.txt", "old");
+    const std::filesystem::path folder = temp.mkdir("folder");
+    const ScopedCurrentPath current(folder);
+
+    EXPECT_EQ(writeTarget("../file.txt"), file);
+    EXPECT_EQ(writeTarget("new.txt"), folder / "new.txt");
+}
+
 #ifndef _WIN32
 
 // Makes every write past size bytes of a file fail with EFBIG, for as long
@@ -262,6 +296,73 @@ TEST(FilesTest, WriteReportsASymlinkLoop) {
     EXPECT_EQ(error, std::errc::too_many_symbolic_link_levels);
     EXPECT_TRUE(std::filesystem::is_symlink(link));
     EXPECT_EQ(entryCount(temp.path()), 1);
+}
+
+TEST(FilesTest, WriteTargetFollowsAChainOfRelativeSymlinks) {
+    const TempDir temp;
+    const std::filesystem::path file = temp.write("real/file.txt", "old");
+    std::filesystem::create_symlink("file.txt", temp.path() / "real" / "inner.txt");
+    const std::filesystem::path link = temp.path() / "link.txt";
+    std::filesystem::create_symlink("real/inner.txt", link);
+
+    EXPECT_EQ(writeTarget(link), file);
+}
+
+TEST(FilesTest, WriteTargetOfADanglingSymlinkIsTheMissingFile) {
+    const TempDir temp;
+    const std::filesystem::path link = temp.path() / "link.txt";
+    std::filesystem::create_symlink("missing.txt", link);
+
+    EXPECT_EQ(writeTarget(link), temp.path() / "missing.txt");
+    EXPECT_TRUE(std::filesystem::is_symlink(link));
+    EXPECT_EQ(entryCount(temp.path()), 1);
+}
+
+TEST(FilesTest, WriteTargetFollowsASymlinkedFolder) {
+    const TempDir temp;
+    const std::filesystem::path file = temp.write("real/file.txt", "old");
+    std::filesystem::create_directory_symlink("real", temp.path() / "folder");
+
+    EXPECT_EQ(writeTarget(temp.path() / "folder" / "file.txt"), file);
+    EXPECT_EQ(writeTarget(temp.path() / "folder" / "new.txt"), temp.path() / "real" / "new.txt");
+}
+
+TEST(FilesTest, WriteTargetFollowsASymlinkThroughASymlinkedFolder) {
+    const TempDir temp;
+    const std::filesystem::path docs = temp.mkdir("real/docs");
+    std::filesystem::create_directory_symlink("real/docs", temp.path() / "docs");
+    const std::filesystem::path link = temp.path() / "link.txt";
+    std::filesystem::create_symlink("docs/log.txt", link);
+
+    EXPECT_EQ(writeTarget(link), docs / "log.txt");
+
+    // ".." in a link counts from the real folder, not from the linked one.
+    std::filesystem::create_symlink("../log.txt", docs / "up.txt");
+
+    EXPECT_EQ(writeTarget(temp.path() / "docs" / "up.txt"), temp.path() / "real" / "log.txt");
+}
+
+TEST(FilesTest, WriteTargetIsTheFileThatWriteCreates) {
+    const TempDir temp;
+    temp.mkdir("real");
+    std::filesystem::create_directory_symlink("real", temp.path() / "folder");
+    const std::filesystem::path link = temp.path() / "link.txt";
+    std::filesystem::create_symlink("folder/file.txt", link);
+    const std::filesystem::path target = writeTarget(link);
+
+    writeFileAtomically(link, "new");
+
+    EXPECT_FALSE(std::filesystem::is_symlink(target));
+    EXPECT_EQ(readFile(target), "new");
+}
+
+TEST(FilesTest, WriteTargetReportsASymlinkLoop) {
+    const TempDir temp;
+    const std::filesystem::path link = temp.path() / "link.txt";
+    std::filesystem::create_symlink("link.txt", link);
+
+    EXPECT_EQ(errorOf([&] { writeTarget(link); }), std::errc::too_many_symbolic_link_levels);
+    EXPECT_EQ(errorOf([&] { writeTarget(link / "file.txt"); }), std::errc::too_many_symbolic_link_levels);
 }
 
 #endif

@@ -153,4 +153,11 @@ void writeFileAtomically(const std::filesystem::path &file, std::string_view con
     temporary.renameTo(target);
 }
 
+std::filesystem::path writeTarget(const std::filesystem::path &file) {
+    const std::filesystem::path target = followSymlinks(std::filesystem::absolute(file));
+
+    // Only the folders can still hold symlinks.
+    return std::filesystem::weakly_canonical(target);
+}
+
 }  // namespace notch
