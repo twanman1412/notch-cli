@@ -169,7 +169,7 @@ std::string state() const;
   and an outside file; and a tag that fails because `tag.gpgSign` is on and
   `gpg.program` names a missing file.
 - **Verify:** `make build && ctest --test-dir build/debug -R '^GitTest' --output-on-failure && make lint`
-- [ ] Done
+- [x] Done
 
 ### B. The command line accepts `--release`
 
@@ -184,7 +184,7 @@ std::string state() const;
   `--release --release`, `--release extra` and `--release=yes`. The tests must
   not depend on what `runVersion` does with `release`.
 - **Verify:** `make build && ctest --test-dir build/debug -R '^CliTest' --output-on-failure && make lint`
-- [ ] Done
+- [x] Done
 
 ### C. End-to-end tests cover the acceptance criteria
 
@@ -212,7 +212,7 @@ std::string state() const;
 - **Verify:** `make build && make lint`, and
   `ctest --test-dir build/debug -R '^ReleaseEndToEndTest'` runs every test
   without a crash or a setup error
-- [ ] Done
+- [x] Done
 
 ### D. `runVersion` releases, and restores on failure
 
@@ -274,3 +274,7 @@ std::string state() const;
   after the commit. If only that step fails, it throws although the commit
   exists, and `runVersion` restores the files as if the commit had failed. The
   contract stays as planned, because this is very unlikely.
+- **A, literal paths:** `commitFiles` and `restoreIndexEntry` put `:(literal)` in
+  front of each path instead of passing `--literal-pathspecs`. git hands that
+  option on to hooks, where a `pre-commit` hook with a pattern such as `'*.cc'`
+  then matches nothing. The test `AHookCanStillUsePatterns` covers it.
