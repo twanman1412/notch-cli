@@ -200,45 +200,45 @@ and `NX_*` variable in the workflows, and the Node and Nx entries in
 
 Project
 
-- [ ] `notch project` in the repository exits 0 and lists exactly the Targets
+- [x] `notch project` in the repository exits 0 and lists exactly the Targets
       `build`, `clean`, `format`, `lint`, `package` and `test`.
-- [ ] In a fresh clone without Node on the `PATH`, `make dev-setup` and then
+- [x] In a fresh clone without Node on the `PATH`, `make dev-setup` and then
       `notch run test` succeed with the released 0.0.1.
-- [ ] `notch run lint` exits 0 on formatted sources, and 1 when a source file is
+- [x] `notch run lint` exits 0 on formatted sources, and 1 when a source file is
       badly formatted. `notch run format` then fixes it.
-- [ ] `notch run package` creates `dist/notch-v<Version>-<platform>.tar.gz` (`.zip`
+- [x] `notch run package` creates `dist/notch-v<Version>-<platform>.tar.gz` (`.zip`
       on Windows) and its `.sha256` file, with the Version from `notch.toml`.
-- [ ] `notch run clean` removes `build/` and `dist/`, and succeeds when neither exists.
-- [ ] After only the Version in `notch.toml` changes, `notch run build` gives a
+- [x] `notch run clean` removes `build/` and `dist/`, and succeeds when neither exists.
+- [x] After only the Version in `notch.toml` changes, `notch run build` gives a
       `./build/debug/notch --version` that prints the new Version.
-- [ ] A plain `cmake -S . -B <folder>` and `cmake --build <folder>` succeed
+- [x] A plain `cmake -S . -B <folder>` and `cmake --build <folder>` succeed
       without notch on the `PATH`.
-- [ ] Outside `docs/` and `CHANGELOG.md`, no tracked file mentions Nx, npm, Node.js
+- [x] Outside `docs/` and `CHANGELOG.md`, no tracked file mentions Nx, npm, Node.js
       or `package.json`, and the four removed files are gone.
 
 Install script
 
-- [ ] Without variables, it installs the latest published release in
+- [x] Without variables, it installs the latest published release in
       `~/.local/bin`, prints the `installed` line and exits 0.
-- [ ] `NOTCH_VERSION=0.0.1` installs 0.0.1, and an empty `NOTCH_VERSION` the latest.
-- [ ] `NOTCH_INSTALL_DIR` set to a folder that doesn't exist creates it and
+- [x] `NOTCH_VERSION=0.0.1` installs 0.0.1, and an empty `NOTCH_VERSION` the latest.
+- [x] `NOTCH_INSTALL_DIR` set to a folder that doesn't exist creates it and
       installs there.
-- [ ] A second run replaces the installed notch and exits 0.
-- [ ] `NOTCH_VERSION=999.0.0`, a wrong checksum, an unknown platform, an
+- [x] A second run replaces the installed notch and exits 0.
+- [x] `NOTCH_VERSION=999.0.0`, a wrong checksum, an unknown platform, an
       unreachable GitHub and a binary that doesn't start each print their line
       from the table, exit 1, and leave the installed notch as it was.
-- [ ] It works on each of the four platforms, on GitHub's runners.
+- [x] It works on each of the four platforms, on GitHub's runners.
 
 Setup
 
-- [ ] `make` and `make dev-setup` do the same, and set `core.hooksPath` to `.githooks`.
-- [ ] It warns when the install folder isn't on the `PATH`, when a tool is
+- [x] `make` and `make dev-setup` do the same, and set `core.hooksPath` to `.githooks`.
+- [x] It warns when the install folder isn't on the `PATH`, when a tool is
       missing, and when clang-format's version differs from
       `.clang-format-version`, and still exits 0.
 
 CI
 
-- [ ] `lint` and `build-test` pass on every platform, and their logs show the
+- [x] `lint` and `build-test` pass on every platform, and their logs show the
       Targets being run by notch.
 - [ ] With the repository variable `NOTCH_VERSION` set to `0.0.1`, CI installs
       0.0.1.
