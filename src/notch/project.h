@@ -44,7 +44,7 @@ struct Diagnostic {
     std::string message;
 };
 
-// Thrown by loadProject. what() is the first diagnostic's text, as
+// Thrown by loadProject and withVersion. what() is the first diagnostic's text, as
 // formatDiagnostic writes it.
 class ProjectError : public std::runtime_error {
 public:
@@ -75,6 +75,20 @@ std::optional<std::filesystem::path> findProjectFile(const std::filesystem::path
 // listing every problem when the file cannot be read, does not parse, or
 // breaks a rule of this spec.
 Project loadProject(const std::filesystem::path &file);
+
+// The text of a Project file with its Version changed to new_version.
+//
+// project_file_text is the file's whole content, byte for byte. Only the
+// value of project.version changes: its whole TOML string token, quotes
+// included, becomes "<new_version>" in double quotes. Every other byte is
+// kept, including comments, spacing, line endings and a byte order mark.
+// new_version is a valid SemVer string, so it needs no escaping. Reads and
+// writes no file.
+//
+// Throws ProjectError when the text does not parse as TOML, or has no
+// project.version that is a string. Its diagnostics have an empty file and no
+// position, since the text comes without a path.
+std::string withVersion(std::string_view project_file_text, std::string_view new_version);
 
 }  // namespace notch
 

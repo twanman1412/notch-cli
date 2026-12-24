@@ -1,5 +1,37 @@
 # Glossary
 
+## Bump
+
+The step from the current Version to the next one, at one of three levels:
+major, minor or patch. Each Conventional Commit since the Version tag asks for a
+level: a breaking change asks for major, `feat` for minor, and `fix` or `perf`
+for patch. The Bump is the highest level asked for. When no commit asks for
+one, there is nothing to release.
+
+- **Avoid:** increment, release type
+- **In code:** `Bump`, `bumpFor`, `nextVersion` in `src/notch/versioning.h`
+- **See also:** [Conventional Commit](#conventional-commit), [Version](#version)
+
+## Changelog
+
+The `CHANGELOG.md` file at the Project root. It has one section per Version,
+newest first, listing the Conventional Commits that went into it.
+
+- **Avoid:** release notes, history
+- **In code:** `changelogSection`, `insertChangelogSection` in `src/notch/versioning.h`
+- **See also:** [Conventional Commit](#conventional-commit)
+
+## Conventional Commit
+
+A commit whose message follows Conventional Commits 1.0.0: a header
+`<type>[(<scope>)][!]: <subject>`, then optional body and footers. A `!` or a
+`BREAKING CHANGE:` footer marks a breaking change. Commits whose message
+doesn't follow it are skipped when versioning.
+
+- **Avoid:** semantic commit, CC
+- **In code:** `ConventionalCommit`, `parseConventionalCommit` in `src/notch/versioning.h`
+- **See also:** [Bump](#bump), [Changelog](#changelog)
+
 ## Dependency
 
 A Target that must run before another Target. A Target lists its Dependencies by
@@ -99,8 +131,18 @@ environment variables and Dependencies.
 
 The Project's current release number, a SemVer 2.0.0 string such as `1.2.0` or
 `1.0.0-rc.1`, written without a leading `v`. It is stored in the Project file,
-and notch's release feature rewrites it.
+and `notch version` rewrites it.
 
 - **Avoid:** release (a Release is a published Version, defined in a later spec), tag
 - **In code:** `Project::version` in `src/notch/project.h`
-- **See also:** [Project file](#project-file)
+- **See also:** [Bump](#bump), [Project file](#project-file), [Version tag](#version-tag)
+
+## Version tag
+
+The git tag `v<Version>` that marks the commit a Version was released from,
+such as `v1.2.0`. The Version tag of the current Version is where versioning
+starts counting commits; without one, every commit counts.
+
+- **Avoid:** release tag, baseline
+- **In code:** `versionTag` in `src/notch/versioning.h`
+- **See also:** [Version](#version)

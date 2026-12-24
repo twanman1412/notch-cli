@@ -4,6 +4,7 @@
 // Internal to notch_core: platform-neutral helpers that both process
 // implementations use, so they can be tested on every platform.
 
+#include <filesystem>
 #include <map>
 #include <span>
 #include <string>
@@ -25,6 +26,12 @@ std::vector<std::string> mergeEnvironment(std::span<const std::string> base,
 // kSh:  "<program>" -c <step quoted by the CommandLineToArgvW rules>
 // kCmd: "<program>" /d /s /c "<step>"
 std::string windowsCommandLine(const Shell &shell, std::string_view step);
+
+// The UTF-8 command line CreateProcessW gets to run program with args:
+// "<program>", then a space and the argument for each of args, always in
+// double quotes and escaped by the CommandLineToArgvW rules, so the program
+// gets every argument back unchanged, the empty one included.
+std::string windowsCommandLine(const std::filesystem::path &program, std::span<const std::string> args);
 
 }  // namespace notch
 

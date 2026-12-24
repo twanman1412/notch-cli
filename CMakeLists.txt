@@ -42,16 +42,22 @@ FetchContent_MakeAvailable(tomlplusplus)
 configure_file(src/notch/version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/notch/version.h" @ONLY)
 
 add_library(notch_core STATIC
+    src/notch/changelog.cc
     src/notch/cli.cc
     src/notch/dependency_graph.cc
     src/notch/discovery.cc
+    src/notch/files.cc
+    src/notch/git.cc
     src/notch/project.cc
     src/notch/project_loader.cc
     src/notch/project_printer.cc
     src/notch/project_rules.cc
+    src/notch/project_version.cc
     src/notch/process_support.cc
     src/notch/run_order.cc
     src/notch/runner.cc
+    src/notch/version_command.cc
+    src/notch/versioning.cc
 )
 if(WIN32)
     target_sources(notch_core PRIVATE src/notch/process_windows.cc)

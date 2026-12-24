@@ -5,9 +5,7 @@
 // clang-format on
 
 #include <algorithm>
-#include <cerrno>
 #include <filesystem>
-#include <fstream>
 #include <initializer_list>
 #include <iterator>
 #include <map>
@@ -22,6 +20,7 @@
 #include <toml++/toml.hpp>
 
 #include "notch/dependency_graph.h"
+#include "notch/files.h"
 #include "notch/project_rules.h"
 
 namespace notch {
@@ -60,18 +59,12 @@ ProjectError cannotRead(const std::filesystem::path &file, const std::error_code
 
 // Returns the bytes of file. Throws ProjectError when it cannot be read,
 // which includes file being a folder.
-std::string readFile(const std::filesystem::path &file) {
-    std::error_code error;
-    if (std::filesystem::is_directory(file, error)) throw cannotRead(file, std::make_error_code(std::errc::is_a_directory));
-
-    errno = 0;
-    std::ifstream stream(file, std::ios::binary);
-    if (!stream) throw cannotRead(file, std::error_code(errno != 0 ? errno : EIO, std::generic_category()));
-
-    std::string content{std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
-    if (stream.bad()) throw cannotRead(file, std::make_error_code(std::errc::io_error));
-
-    return content;
+std::string readProjectFile(const std::filesystem::path &file) {
+    try {
+        return readFile(file);
+    } catch (const std::system_error &error) {
+        throw cannotRead(file, error.code());
+    }
 }
 
 // Reports every key of table not in known as unknown in table_name.
@@ -319,7 +312,7 @@ void readTargets(const toml::table &document, Project &project, Problems &proble
 }  // namespace
 
 Project loadProject(const std::filesystem::path &file) {
-    const std::string content = readFile(file);
+    const std::string content = readProjectFile(file);
 
     std::error_code absolute_error;
     const std::filesystem::path absolute_file = std::filesystem::absolute(file, absolute_error);

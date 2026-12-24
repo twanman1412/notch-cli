@@ -40,12 +40,12 @@ std::string utf8(const std::filesystem::path &path) {
     return std::string(text.begin(), text.end());
 }
 
-// step as one argument by the CommandLineToArgvW rules.
-std::string quoteArgument(std::string_view step) {
+// argument, quoted by the CommandLineToArgvW rules.
+std::string quoteArgument(std::string_view argument) {
     std::string quoted = "\"";
     std::size_t backslashes = 0;
 
-    for (const char c : step) {
+    for (const char c : argument) {
         if (c == '\\') {
             ++backslashes;
             continue;
@@ -108,6 +108,15 @@ std::string windowsCommandLine(const Shell &shell, std::string_view step) {
     if (shell.kind == ShellKind::kCmd) return program + " /d /s /c \"" + std::string(step) + "\"";
 
     return program + " -c " + quoteArgument(step);
+}
+
+std::string windowsCommandLine(const std::filesystem::path &program, std::span<const std::string> args) {
+    std::string command_line = "\"" + utf8(program) + "\"";
+    for (const std::string &arg : args) {
+        command_line += " " + quoteArgument(arg);
+    }
+
+    return command_line;
 }
 
 }  // namespace notch
