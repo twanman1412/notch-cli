@@ -276,7 +276,7 @@ Test-first, per the `tdd` skill. `ctest` below means
   `writeFileAtomically` or a fake writer. They cover the write failures, including the fake
   that fails only on `notch.toml`, the byte-identical criteria, and the order of output.
 - **Verify:** `make build && ctest -R '^VersionCommand'`
-- [ ] Done
+- [x] Done
 
 ## Integration
 
