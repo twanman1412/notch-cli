@@ -58,7 +58,7 @@ int runTarget(const Project &project, const Target &target, const Shell &shell, 
 }  // namespace
 
 int runTargets(const Project &project, std::span<const std::string> targets,
-               const Shell &shell, std::ostream &log) {
+               std::span<const std::string> /*args*/, const Shell &shell, std::ostream &log) {
     for (const std::string &name : runOrder(project, targets)) {
         const int code = runTarget(project, project.targets.at(name), shell, log);
         if (code != kExitOk) return code;

@@ -46,8 +46,11 @@ protected:
         project_.targets[name] = Target{name, "", steps, cwd, env, depends_on};
     }
 
-    // Runs targets, keeping the log in log_. Returns the exit code.
-    int runNamed(const Names &targets) { return runTargets(project_, targets, findShell(), log_); }
+    // Runs targets with the Target arguments args, keeping the log in log_.
+    // Returns the exit code.
+    int runNamed(const Names &targets, const Names &args = {}) {
+        return runTargets(project_, targets, args, findShell(), log_);
+    }
 
     // The content of file inside the Project root.
     std::string read(const std::filesystem::path &file) const { return readFile(root_.path() / file); }
