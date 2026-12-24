@@ -16,3 +16,9 @@ compile_commands.json
 .vscode/
 *.swp
 .DS_Store
+
+# Agent worktrees
+/.claude/worktrees/
+
+# Documentation reviews
+docs/reviews/
