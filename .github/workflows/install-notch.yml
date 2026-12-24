@@ -46,3 +46,16 @@ jobs:
           ls -lA "$NOTCH_INSTALL_DIR"
           test "$(ls -A "$NOTCH_INSTALL_DIR")" = "$EXECUTABLE"
           test "$("$NOTCH_INSTALL_DIR/$EXECUTABLE" --version)" = "notch 0.0.1"
+      - uses: lukka/get-cmake@v4.5.1
+      - name: Package with the installed notch
+        run: |
+          ~/.local/bin/"$EXECUTABLE" run package
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' notch.toml)
+          extension=tar.gz
+          [[ $RUNNER_OS != Windows ]] || extension=zip
+          ls dist
+          cd dist
+          test -f "$(echo notch-v"$version"-*."$extension")"
+          cmake -E cat ./*.sha256
+          sha256sum -c ./*.sha256 || shasum -a 256 -c ./*.sha256
+          ./notch-v"$version"-*/bin/"$EXECUTABLE" --version
