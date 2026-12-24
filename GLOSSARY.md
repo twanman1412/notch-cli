@@ -79,6 +79,17 @@ Project root.
 - **In code:** `Project::root` in `src/notch/project.h`
 - **See also:** [Project file](#project-file)
 
+## Release
+
+A Version recorded in git: the commit that holds it carries its Version tag.
+`notch version --release` makes one by committing the new Version and its
+Changelog section, then tagging that commit. Pushing it, or publishing it on a
+git host, is not part of a Release.
+
+- **Avoid:** publish, deploy, GitHub release (a page on the git host made from a Release)
+- **In code:** none yet (spec 0004)
+- **See also:** [Bump](#bump), [Version](#version), [Version tag](#version-tag)
+
 ## Run order
 
 The sequence of Targets that one `notch run` runs. Each named Target comes
@@ -133,9 +144,9 @@ The Project's current release number, a SemVer 2.0.0 string such as `1.2.0` or
 `1.0.0-rc.1`, written without a leading `v`. It is stored in the Project file,
 and `notch version` rewrites it.
 
-- **Avoid:** release (a Release is a published Version, defined in a later spec), tag
+- **Avoid:** release (a [Release](#release) is a Version recorded in git), tag
 - **In code:** `Project::version` in `src/notch/project.h`
-- **See also:** [Bump](#bump), [Project file](#project-file), [Version tag](#version-tag)
+- **See also:** [Bump](#bump), [Project file](#project-file), [Release](#release), [Version tag](#version-tag)
 
 ## Version tag
 
@@ -145,4 +156,4 @@ starts counting commits; without one, every commit counts.
 
 - **Avoid:** release tag, baseline
 - **In code:** `versionTag` in `src/notch/versioning.h`
-- **See also:** [Version](#version)
+- **See also:** [Release](#release), [Version](#version)
