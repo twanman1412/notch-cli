@@ -19,3 +19,6 @@ compile_commands.json
 
 # Agent worktrees
 /.claude/worktrees/
+
+# Documentation reviews
+docs/reviews/
