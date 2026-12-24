@@ -154,7 +154,7 @@ Test-first, per the `tdd` skill. `ctest` below means
   a non-zero exit, a signal death (`128 + n`), and stdin at end of file.
   `runStep` must behave as before.
 - **Verify:** `make build && ctest -R Process`
-- [ ] Done
+- [x] Done
 
 ### B. Programs run with captured output on Windows
 
@@ -172,7 +172,7 @@ Test-first, per the `tdd` skill. `ctest` below means
   using `cmd.exe` or `git.exe` as the program. No signal deaths on Windows.
 - **Verify:** `make build && ctest -R ProcessSupport` locally. The Windows code
   compiles and runs only in the `windows-latest` CI job, so it stays unproven until integration.
-- [ ] Done
+- [x] Done
 
 ### C. Git history as typed functions
 
@@ -214,7 +214,7 @@ Test-first, per the `tdd` skill. `ctest` below means
   Bump table, all the graduation cases, carries (`9` → `10`, `99` → `100`) and
   every string in the spec's "Parsing" criteria.
 - **Verify:** `make build && ctest -R '^Versioning'`
-- [ ] Done
+- [x] Done
 
 ### E. Changelog text
 
@@ -226,7 +226,7 @@ Test-first, per the `tdd` skill. `ctest` below means
   `## ` line first in the file, `### ` lines (not a match), no `## ` line with zero, one
   and two trailing newlines, an empty file, and CRLF content, whose bytes stay as they are.
 - **Verify:** `make build && ctest -R '^Changelog'`
-- [ ] Done
+- [x] Done
 
 ### F. The version token replaced in notch.toml text
 
@@ -242,7 +242,7 @@ Test-first, per the `tdd` skill. `ctest` below means
   over two lines, no final newline, and a Target whose text also holds the
   version. Text that doesn't parse, or has no `project.version` string, throws `ProjectError`.
 - **Verify:** `make build && ctest -R '^ProjectVersion'`
-- [ ] Done
+- [x] Done
 
 ### G. Files read whole and written atomically
 
@@ -258,7 +258,7 @@ Test-first, per the `tdd` skill. `ctest` below means
   a directory as the destination, a missing folder, a symlink and permissions (Unix), and
   no temporary file left over after success or failure.
 - **Verify:** `make build && ctest -R '^(Files|ProjectLoader|ProjectCommand)'`
-- [ ] Done
+- [x] Done
 
 ### H. The version command, from Project to written files
 
@@ -307,4 +307,6 @@ Test-first, per the `tdd` skill. `ctest` below means
 
 ## Deviations
 
-None yet.
+- **B:** most `runCaptured` tests on Windows start the test executable itself instead of
+  `cmd.exe` or `git.exe`, because `cmd.exe` has its own quoting rules and can't echo
+  arguments exactly. One test still runs the real `git`.
