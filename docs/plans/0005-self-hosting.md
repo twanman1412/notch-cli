@@ -29,7 +29,7 @@ the spec's Contract fixes.
   `$n run test`, `$n run lint` and `$n run package` exit 0. After setting only the
   Version in `notch.toml` to `1.2.3-rc.1`, `$n run build` gives a
   `$n --version` that prints `notch 1.2.3-rc.1`. Put the Version back.
-- [ ] Done
+- [x] Done
 
 From here until B, C and D land, the Makefile and the workflows are broken on this
 branch. Tasks run Targets with a notch built from the core or the released 0.0.1.
