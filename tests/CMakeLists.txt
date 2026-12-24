@@ -44,6 +44,12 @@ target_link_libraries(notch_tests PRIVATE notch_core notch_warnings GTest::gtest
 target_compile_definitions(notch_tests PRIVATE NOTCH_BINARY="$<TARGET_FILE:notch>")
 add_dependencies(notch_tests notch)
 
+# A Step in the tests runs this program to record the arguments it gets.
+add_executable(print_arguments print_arguments.cc)
+target_link_libraries(print_arguments PRIVATE notch_warnings)
+target_compile_definitions(notch_tests PRIVATE PRINT_ARGUMENTS_BINARY="$<TARGET_FILE:print_arguments>")
+add_dependencies(notch_tests print_arguments)
+
 include(GoogleTest)
 gtest_discover_tests(notch_tests)
 
