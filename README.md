@@ -7,15 +7,24 @@ whatever its language, and versions releases automatically from
 
 ## Getting started
 
-You need CMake 3.25 or later, Ninja, a C++20 compiler, Node.js 24 or later, and
-clang-format 23.
+You need CMake 3.25 or later, Ninja, a C++20 compiler, and clang-format 23.
 
 ```sh
 make dev-setup
-make dev ARGS="--version"
+notch run build
+./build/debug/notch --version
 ```
 
-Run `make` to list every target.
+`make dev-setup` installs the latest released notch in `~/.local/bin`, which must
+be on your `PATH`, and sets up the git hooks. `notch project` lists the targets
+you can run.
+
+Building doesn't need notch itself. Plain CMake works too:
+
+```sh
+cmake -S . -B build/plain
+cmake --build build/plain
+```
 
 ## Installing a release
 
