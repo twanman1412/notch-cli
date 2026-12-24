@@ -2,7 +2,7 @@
 
 - **Spec:** [0005](../specs/0005-self-hosting.md)
 - **Branch:** `build/self-hosting`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
