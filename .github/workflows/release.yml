@@ -50,7 +50,9 @@ jobs:
           git push origin "$TAG"
 
           awk '/^## /{n++} n==1' CHANGELOG.md > "$RUNNER_TEMP/changelog.md"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
+          # Listed on its own line, so that a failed listing fails the job.
+          tags=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if ! grep -qxF -- "$TAG" <<< "$tags"; then
             gh release create "$TAG" --draft --title "$TAG" --notes-file "$RUNNER_TEMP/changelog.md" --verify-tag
           fi
 
