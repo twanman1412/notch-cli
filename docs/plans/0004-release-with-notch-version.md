@@ -247,7 +247,7 @@ std::string state() const;
   output lines with `out` and `err` as one stream; and each refusal with
   `dry_run`, where nothing goes to `out`.
 - **Verify:** `make build && ctest --test-dir build/debug -R '^VersionCommand' --output-on-failure && make lint`
-- [ ] Done
+- [x] Done
 
 ## Integration
 
@@ -278,3 +278,6 @@ std::string state() const;
   front of each path instead of passing `--literal-pathspecs`. git hands that
   option on to hooks, where a `pre-commit` hook with a pattern such as `'*.cc'`
   then matches nothing. The test `AHookCanStillUsePatterns` covers it.
+- **D, plain `notch version`:** it now also calls `writeTarget` before its first
+  write. Only when a link or folder can't be read at that moment does it report
+  `cannot write` one step earlier than before.
