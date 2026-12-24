@@ -585,6 +585,27 @@ TEST_F(ReleaseEndToEndTest, AnIgnoredChangelogFailsTheCommitAndIsRestored) {
     EXPECT_EQ(snapshot(), before);
 }
 
+TEST_F(ReleaseEndToEndTest, AnUnfinishedMergeFailsTheCommitAndStaysUnfinished) {
+    repository_.git({"switch", "--quiet", "-c", "side"});
+    const std::string side = repository_.commit("fix: b", "side.txt");
+    repository_.git({"switch", "--quiet", "main"});
+    repository_.commit("feat: a");
+    // "ours" keeps the tree as it is, so there are no uncommitted changes to refuse.
+    repository_.git({"merge", "--quiet", "--no-commit", "--no-ff", "-s", "ours", "side"});
+    ASSERT_EQ(gitLine({"rev-parse", "MERGE_HEAD"}), side);
+    const std::string before = snapshot();
+
+    const Result result = runNotch({"version", "--release"});
+
+    EXPECT_EQ(result.exit_code, 5);
+    EXPECT_EQ(result.out, "0.1.0 -> 0.2.0\n");
+    // git's own words, which differ by version, come first.
+    EXPECT_TRUE(contains(result.err, "\nnotch: git commit failed: exit code ")) << result.err;
+    EXPECT_FALSE(contains(result.err, "cannot restore")) << result.err;
+    EXPECT_EQ(snapshot(), before);
+    EXPECT_EQ(gitLine({"rev-parse", "MERGE_HEAD"}), side);
+}
+
 #ifndef _WIN32
 
 // Creating a symlink on Windows needs a privilege that tests may lack.
@@ -601,6 +622,24 @@ TEST_F(ReleaseEndToEndTest, ALinkedChangelogCommitsTheFileItLeadsToAndStaysALink
     EXPECT_EQ(filesInHead(), "M\tdocs/log.md\nM\tnotch.toml\n");
     ASSERT_TRUE(std::filesystem::is_symlink(changelogPath()));
     EXPECT_EQ(std::filesystem::read_symlink(changelogPath()), "docs/log.md");
+    EXPECT_EQ(repository_.git({"status", "--porcelain"}), "");
+}
+
+TEST_F(ReleaseEndToEndTest, ALinkedProjectFileCommitsTheFileItLeadsToAndStaysALink) {
+    const std::filesystem::path link = root() / "notch.toml";
+    track("config/demo.toml", projectFileText("0.1.0"));
+    std::filesystem::remove(link);
+    std::filesystem::create_symlink("config/demo.toml", link);
+    repository_.git({"add", "--", "notch.toml"});
+    repository_.commit("feat: a");
+
+    const Result result = runNotch({"version", "--release"});
+
+    ASSERT_EQ(result.exit_code, 0) << result.err;
+    EXPECT_EQ(filesInHead(), "A\tCHANGELOG.md\nM\tconfig/demo.toml\n");
+    EXPECT_EQ(repository_.git({"show", "HEAD:config/demo.toml"}), projectFileText("0.2.0"));
+    ASSERT_TRUE(std::filesystem::is_symlink(link));
+    EXPECT_EQ(std::filesystem::read_symlink(link), "config/demo.toml");
     EXPECT_EQ(repository_.git({"status", "--porcelain"}), "");
 }
 
