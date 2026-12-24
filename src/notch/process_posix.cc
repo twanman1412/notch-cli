@@ -193,11 +193,15 @@ void redirect(int fd, int target, int report_fd) {
         result = dup2(fd, target);
     } while (result < 0 && errno == EINTR);
 
-    if (result < 0) reportAndExit(report_fd, ChildStage::kRedirect);
+    if (result < 0) {
+        reportAndExit(report_fd, ChildStage::kRedirect);
+    }
 }
 
 [[noreturn]] void execChild(const char *cwd, char *const argv[], char *const envp[], int report_fd) {
-    if (chdir(cwd) != 0) reportAndExit(report_fd, ChildStage::kChdir);
+    if (chdir(cwd) != 0) {
+        reportAndExit(report_fd, ChildStage::kChdir);
+    }
 
     execve(argv[0], argv, envp);
     reportAndExit(report_fd, ChildStage::kExec);
@@ -258,6 +262,7 @@ void readBoth(const Pipe &out_pipe, const Pipe &err_pipe, CapturedResult &result
     while (polled[0].fd >= 0 || polled[1].fd >= 0) {
         if (poll(polled.data(), polled.size(), -1) < 0) {
             if (errno == EINTR) continue;
+
             throw StepStartError(what + errorText(errno));
         }
 
@@ -267,6 +272,7 @@ void readBoth(const Pipe &out_pipe, const Pipe &err_pipe, CapturedResult &result
             const ssize_t count = read(polled[i].fd, buffer.data(), buffer.size());
             if (count < 0) {
                 if (errno == EINTR) continue;
+
                 throw StepStartError(what + errorText(errno));
             }
 
@@ -300,6 +306,7 @@ StepResult runStep(const Shell &shell, std::string_view step, const std::filesys
 
     const pid_t pid = fork();
     if (pid < 0) throw StepStartError("cannot start a process: " + errorText(errno));
+
     if (pid == 0) {
         restoreInterrupts();
         execChild(folder.c_str(), argv.data(), envp.data(), report.write_end.get());
@@ -352,6 +359,7 @@ CapturedResult runCaptured(const std::filesystem::path &program, std::span<const
 
     const pid_t pid = fork();
     if (pid < 0) throw StepStartError("cannot start a process: " + errorText(errno));
+
     if (pid == 0) {
         const int report_fd = report.write_end.get();
         redirect(input.get(), STDIN_FILENO, report_fd);

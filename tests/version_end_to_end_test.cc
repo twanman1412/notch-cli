@@ -58,7 +58,9 @@ protected:
     }
 
     std::string projectFile() const { return readFile(repository_.dir().path() / "notch.toml"); }
+
     std::string changelog() const { return readFile(changelogPath()); }
+
     std::filesystem::path changelogPath() const { return repository_.dir().path() / "CHANGELOG.md"; }
 
     // The heading of version's section, dated today. When midnight passed

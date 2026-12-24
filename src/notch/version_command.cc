@@ -39,7 +39,9 @@ History readHistory(const Project &project) {
 
     History history;
     const std::string tag = versionTag(project.version);
-    if (tagNamesCommit(git, project.root, tag)) history.since = tag;
+    if (tagNamesCommit(git, project.root, tag)) {
+        history.since = tag;
+    }
 
     history.commits = commitsSince(git, project.root, history.since);
     return history;
@@ -48,7 +50,9 @@ History readHistory(const Project &project) {
 // The first line of message, without its line ending.
 std::string_view firstLine(std::string_view message) {
     std::string_view line = message.substr(0, message.find('\n'));
-    if (line.ends_with('\r')) line.remove_suffix(1);
+    if (line.ends_with('\r')) {
+        line.remove_suffix(1);
+    }
 
     return line;
 }

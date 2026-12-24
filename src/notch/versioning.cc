@@ -24,7 +24,9 @@ bool isFooterTokenCharacter(char c) {
 std::string toLowercase(std::string_view letters) {
     std::string lowercase(letters);
     for (char &c : lowercase) {
-        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+        if (c >= 'A' && c <= 'Z') {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
     }
 
     return lowercase;
@@ -94,7 +96,9 @@ bool isFooterLine(std::string_view line) {
 void appendToNote(std::string &note, std::string_view text) {
     if (text.empty()) return;
 
-    if (!note.empty()) note += ' ';
+    if (!note.empty()) {
+        note += ' ';
+    }
     note += text;
 }
 
@@ -116,7 +120,9 @@ void parseBreakingFooters(std::string_view body, ConventionalCommit &commit) {
             in_note = consume(line, "BREAKING CHANGE: ") || consume(line, "BREAKING-CHANGE: ");
             commit.breaking = commit.breaking || in_note;
         }
-        if (in_note) appendToNote(commit.breaking_note, trim(line));
+        if (in_note) {
+            appendToNote(commit.breaking_note, trim(line));
+        }
     }
 }
 

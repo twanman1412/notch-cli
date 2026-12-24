@@ -68,7 +68,9 @@ void renameOver(const std::filesystem::path &from, const std::filesystem::path &
 
     std::filesystem::permissions(to, kAnyWrite, std::filesystem::perm_options::add, ignored);
     std::filesystem::rename(from, to, error);
-    if (error) std::filesystem::permissions(to, status.permissions(), ignored);
+    if (error) {
+        std::filesystem::permissions(to, status.permissions(), ignored);
+    }
 #endif
 }
 

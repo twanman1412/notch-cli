@@ -2,10 +2,9 @@
 
 #ifndef _WIN32
 #include <sys/resource.h>
-
-#include <csignal>
 #endif
 
+#include <csignal>
 #include <cstddef>
 #include <filesystem>
 #include <iterator>

@@ -65,6 +65,7 @@ protected:
     }
 
     std::filesystem::path projectFile() const { return repository_.dir().path() / "notch.toml"; }
+
     std::filesystem::path changelogFile() const { return repository_.dir().path() / "CHANGELOG.md"; }
 
     Result runVersionCommand(const FileWriter &write_file = writeFileAtomically) const {
@@ -402,7 +403,9 @@ TEST_F(VersionCommandTest, TheVersionLineIsPrintedBeforeTheFirstWrite) {
     std::ostringstream output;
     std::optional<std::string> printed;
     const FileWriter write_file = [&](const std::filesystem::path &, std::string_view) {
-        if (!printed) printed = output.str();
+        if (!printed) {
+            printed = output.str();
+        }
     };
 
     runVersion(loadProject(projectFile()), false, kDate, write_file, output, output);

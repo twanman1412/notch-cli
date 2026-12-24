@@ -94,7 +94,9 @@ void writeAll(DWORD stream, std::string_view text) {
     const HANDLE handle = GetStdHandle(stream);
     while (!text.empty()) {
         DWORD written = 0;
-        if (WriteFile(handle, text.data(), static_cast<DWORD>(text.size()), &written, nullptr) == FALSE) ExitProcess(90);
+        if (WriteFile(handle, text.data(), static_cast<DWORD>(text.size()), &written, nullptr) == FALSE) {
+            ExitProcess(90);
+        }
 
         text.remove_prefix(written);
     }
@@ -109,7 +111,9 @@ std::string toUtf8(const std::wstring &text) {
 void printArguments() {
     int count = 0;
     wchar_t **const arguments = CommandLineToArgvW(GetCommandLineW(), &count);
-    if (arguments == nullptr) ExitProcess(91);
+    if (arguments == nullptr) {
+        ExitProcess(91);
+    }
 
     for (int i = 1; i < count; ++i) {
         writeAll(STD_OUTPUT_HANDLE, toUtf8(arguments[i]) + '\0');
