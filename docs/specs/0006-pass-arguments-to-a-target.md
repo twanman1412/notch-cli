@@ -1,6 +1,6 @@
 # 0006. Pass arguments to a Target
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-24
 
 ## Problem
