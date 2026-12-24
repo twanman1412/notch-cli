@@ -45,7 +45,7 @@ core ─┬─► A. quoting ──────┐
     builds `print_arguments` (linking `notch_warnings`), makes `notch_tests`
     depend on it, and defines `PRINT_ARGUMENTS_BINARY` as `NOTCH_BINARY` is.
 - **Verify:** `notch run test && notch run lint`
-- [ ] Done
+- [x] Done
 
 ## Tasks
 
