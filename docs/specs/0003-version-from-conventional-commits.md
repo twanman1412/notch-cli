@@ -117,7 +117,8 @@ Subcommands:
    written in `notch.toml`. If `refs/tags/v<Version>` names a commit, the
    commits counted are those reachable from `HEAD` but not from that tag.
    Otherwise every commit reachable from `HEAD` counts. Either way, a commit
-   only counts if it changes a path under the Project root (`git log -- <root>`).
+   only counts if it changes a path under the Project root
+   (`git log --full-history -- <root>`).
    Commits come newest first, as `git log` gives them.
 5. **Parse.** Each counted commit is parsed as a Conventional Commit. A commit
    that doesn't parse is skipped. With `--dry-run`, each skipped commit prints
@@ -151,8 +152,10 @@ Following Conventional Commits 1.0.0, a message parses when its first line is
 
 A footer line, after the first blank line, that starts with
 `BREAKING CHANGE: ` or `BREAKING-CHANGE: ` (case-sensitive) also marks a
-breaking change. Its note runs from after the token to the next blank line or
-the end of the message, with lines joined by one space.
+breaking change. Its note runs from after the token to the next blank line, the
+next footer line or the end of the message, with lines joined by one space. A
+footer line starts with a token, `BREAKING CHANGE` or one or more ASCII letters,
+digits and hyphens, followed by `: ` or ` #`.
 
 ### Bump and next Version
 
@@ -263,6 +266,12 @@ Names and meaning. The plan freezes exact signatures.
   names them so they can be spotted.
 - **Only commits under the Project root count.** It makes no difference when
   `notch.toml` sits at the repository root, and it is right when it doesn't.
+- **Commits on merged branches count** (`--full-history`). Plain `git log` with a
+  path leaves out a merged branch whose changes the other side already had, so
+  a `feat` could be missed. A squash merge is one commit and counts once: the
+  branch's own commits aren't reachable from `HEAD`.
+- **A breaking note stops at the next footer**, as in Conventional Commits
+  1.0.0, so `Co-Authored-By:` and the like stay out of the Changelog.
 - **Distinct exit codes**: 4 for nothing to release, so CI can branch without
   parsing output; 5 for git; 6 for writes.
 - **No links in the Changelog**, so it works the same on any git host.
@@ -347,6 +356,9 @@ Commits and Bump
 - [ ] In a repository whose `notch.toml` sits in `app/`, a `feat:` commit that
       only changes `lib/x` doesn't count, and a `fix:` that changes `app/y`
       does: the result is a patch.
+- [ ] After a merge commit, the merged branch's `feat:` counts even when the
+      other side had already made the same change. After a squash merge, only
+      the squash commit counts.
 
 Nothing to release
 
@@ -383,6 +395,8 @@ Changelog
 - [ ] A breaking `feat!:` commit appears only under Breaking changes. Its
       `BREAKING CHANGE:` note, spread over two lines, appears joined on the
       next line, indented two spaces.
+- [ ] A `Co-Authored-By: x` or `Refs #1` line directly below a `BREAKING CHANGE:`
+      note is not part of the note.
 - [ ] Within a section, newer commits come first.
 - [ ] With no `CHANGELOG.md`, the file is created starting with `# Changelog`,
       a blank line, then the section.

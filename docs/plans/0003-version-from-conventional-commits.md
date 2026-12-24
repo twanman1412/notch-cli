@@ -2,7 +2,7 @@
 
 - **Spec:** [0003](../specs/0003-version-from-conventional-commits.md)
 - **Branch:** `feat/version-from-conventional-commits`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
@@ -188,13 +188,14 @@ Test-first, per the `tdd` skill. `ctest` below means
     means no commits; any other failure is `git rev-parse failed`.
   - `tagNamesCommit`: the same with `refs/tags/<tag>^{commit}`. Exit 1 is false
     (checked: also for a tag on a tree, which writes to stderr). Annotated tags count.
-  - `commitsSince`: `git log -z --no-follow --no-show-signature --encoding=UTF-8
+  - `commitsSince`: `git log -z --full-history --no-follow --no-show-signature --encoding=UTF-8
     --format=%H%x00%B [refs/tags/<since>..]HEAD -- .`. The output is
     `hash NUL message NUL`, repeated; empty output is no commits.
 
   Test against `TestRepository`: newest first, multi-line and non-ASCII messages,
   a branch with the tag's name, a Project root in a subfolder where only
-  other folders changed, a worktree, `log.follow` and `log.showSignature` set in
+  other folders changed, a merged branch whose change the other side already had, a squash merge
+  (only the squash commit is listed), a worktree, `log.follow` and `log.showSignature` set in
   the repository's config, no `git` on the `PATH`, a corrupt `.git`.
 - **Verify:** `make build && ctest -R '^Git'`
 - [ ] Done
@@ -206,7 +207,8 @@ Test-first, per the `tdd` skill. `ctest` below means
 - **Brief:** Implement `parseConventionalCommit`, `bumpFor`, `nextVersion` and
   `versionTag` from the spec's "Conventional Commit parsing" and "Bump and next
   Version". Parse by hand, not with `std::regex`, and use ASCII-only character
-  checks. A breaking note runs to the next blank line, exactly as the spec says.
+  checks. A breaking note stops at the next blank line or footer line, as the spec defines them;
+  test `Co-Authored-By: x`, `Refs #1` and a second `BREAKING CHANGE: ` directly below one.
   Increment numbers as decimal strings. Split off build metadata at the first `+` before
   looking for `-`: `1.0.0+build-5` is not a prerelease. Cover every row of the
   Bump table, all the graduation cases, carries (`9` → `10`, `99` → `100`) and
