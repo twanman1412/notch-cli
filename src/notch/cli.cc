@@ -1,5 +1,6 @@
 #include "notch/cli.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
@@ -16,6 +17,7 @@
 #include "notch/project.h"
 #include "notch/project_printer.h"
 #include "notch/runner.h"
+#include "notch/target_arguments.h"
 #include "notch/version.h"
 #include "notch/version_command.h"
 
@@ -34,7 +36,9 @@ constexpr std::string_view kUsage =
         "\n"
         "Subcommands:\n"
         "  project             print the Project as notch understands it\n"
-        "  run <target>...     run targets and their dependencies\n"
+        "  run <target>... [-- <arg>...]\n"
+        "                      run targets and their dependencies;\n"
+        "                      arguments after -- go to the target's last step\n"
         "  version [--dry-run] [--release]\n"
         "                      bump the Version from Conventional Commits;\n"
         "                      --release also commits and tags it\n";
@@ -99,14 +103,24 @@ std::optional<Shell> shellFor(std::ostream &err) {
     }
 }
 
-// Runs `notch run <target>...`: checks the names, loads the Project, checks
-// the names against its Targets, then runs them and their Dependencies.
-int runRun(const std::optional<std::filesystem::path> &file, std::span<const std::string_view> names,
+// Runs `notch run <target>... [-- <arg>...]`: splits args at the first `--`
+// into names and Target arguments, checks them, loads the Project, checks the
+// names against its Targets and the arguments against the Shell, then runs the
+// Targets and their Dependencies.
+int runRun(const std::optional<std::filesystem::path> &file, std::span<const std::string_view> args,
            std::ostream &out, std::ostream &err) {
+    const auto separator = std::ranges::find(args, "--");
+    const std::span<const std::string_view> names(args.begin(), separator);
+    const std::vector<std::string> target_args(separator == args.end() ? separator : separator + 1, args.end());
+
     if (names.empty()) return usageError("run needs at least one target", err);
 
     for (const std::string_view name : names) {
-        if (name.starts_with('-')) return usageError("run takes only target names, got '" + std::string(name) + "'", err);
+        if (name.starts_with('-')) return usageError("run takes only target names before '--', got '" + std::string(name) + "'", err);
+    }
+
+    if (!target_args.empty() && names.size() != 1) {
+        return usageError("arguments after '--' need exactly one target, got " + std::to_string(names.size()), err);
     }
 
     const std::optional<Project> project = loadProjectFor(file, err);
@@ -127,9 +141,16 @@ int runRun(const std::optional<std::filesystem::path> &file, std::span<const std
     const std::optional<Shell> shell = shellFor(err);
     if (!shell) return kExitTargetFailed;
 
+    for (const std::string &arg : target_args) {
+        if (canPassArgument(shell->kind, arg)) continue;
+
+        err << "notch: cmd.exe cannot pass the argument '" << arg << "': it contains '\"', '%' or a line break\n";
+        return kExitUsage;
+    }
+
     // Nothing of notch's own may interleave with the Steps' output.
     out.flush();
-    return runTargets(*project, targets, {}, *shell, err);
+    return runTargets(*project, targets, target_args, *shell, err);
 }
 
 // Today's date for the Changelog, or nullopt after writing why it can't be
